@@ -70,6 +70,8 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
       <option value="started_at">Когда нажал «Старт» в боте</option>
       <option value="last_seen_at">Последний визит</option>
     </select></div>
+    <div id="productBox" style="margin-top:12px"><label class="lab" for="product">Купленный продукт</label>
+      <select id="product"><option value="">Все продукты</option></select></div>
     <div class="row" style="margin-top:12px">
       <div><span class="lab">С</span><input type="date" id="from"></div>
       <div><span class="lab">По</span><input type="date" id="to"></div>
@@ -108,7 +110,7 @@ async function api(body){
 }
 const today = () => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Almaty"}).format(new Date());
 const shift = n => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Almaty"}).format(new Date(Date.now() - n*86400000));
-const params = () => ({topic:state.topic, field:$("#field").value, from:$("#from").value || null, to:$("#to").value || null, dir:state.dir, reach:$("#reach").checked});
+const params = () => ({topic:state.topic, product:$("#product").value, field:$("#field").value, from:$("#from").value || null, to:$("#to").value || null, dir:state.dir, reach:$("#reach").checked});
 const plural = (n,a,b,c) => { const m=n%10, h=n%100; return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c); };
 
 async function load(){
@@ -121,6 +123,9 @@ async function load(){
     return;
   }
   const d = r.data;
+  const selectedProduct = $("#product").value;
+  $("#product").innerHTML = `<option value="">Все продукты</option>` + (d.products||[]).map(p => `<option value="${esc(p.id)}">${esc(PRODUCTS[p.id] || p.id)} · ${p.count}</option>`).join("");
+  $("#product").value = selectedProduct;
   $("#sAll").textContent = d.all; $("#sSel").textContent = d.total; $("#sReach").textContent = d.reach;
   $("#cap").textContent = d.total ? `${d.total} ${plural(d.total,"человек","человека","человек")}${d.shown<d.total?` (показаны первые ${d.shown}, в выгрузке будут все)`:""}` : "";
   $("#list").innerHTML = d.total ? d.rows.map(u => {
@@ -164,7 +169,7 @@ $("#seg").addEventListener("click", e => {
   state.mode = b.dataset.m; state.topic = null;
   document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
   const bell = state.mode === "bell";
-  $("#topics").hidden = !bell; $("#fieldBox").hidden = bell;
+  $("#topics").hidden = !bell; $("#fieldBox").hidden = bell; $("#productBox").hidden = bell;
   load();
 });
 function setQuick(k){
@@ -179,6 +184,7 @@ $("#quick").addEventListener("click", e => {
 });
 ["from","to"].forEach(id => $("#"+id).addEventListener("change", () => { setQuick(""); load(); }));
 $("#field").addEventListener("change", load);
+$("#product").addEventListener("change", load);
 $("#reach").addEventListener("change", load);
 $("#sortc").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
