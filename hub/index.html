@@ -80,6 +80,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .bell-hint{flex:none;font:500 10px/1.2 var(--sans);color:var(--ink-2);text-align:center;white-space:nowrap}
 .card.free-card .thumb{background:var(--wine-soft);box-shadow:0 0 0 1px rgba(122,28,44,.08),0 0 12px rgba(122,28,44,.12)}
 .card.free-card .thumb svg{stroke:var(--wine);filter:drop-shadow(0 0 2px rgba(122,28,44,.38))}
+.card.free-card[data-id="winter-season-guide"] .thumb{background:#EAF6FF;box-shadow:0 0 0 1px rgba(98,174,225,.18),0 0 14px rgba(98,174,225,.28)}
+.card.free-card[data-id="winter-season-guide"] .thumb svg{stroke:#5CA9DE;filter:drop-shadow(0 0 3px rgba(75,161,219,.65))}
 .learn-card-top{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;text-align:left}
 .learn-card .cd{display:block;width:100%}
 .learn-more{margin-top:2px}
@@ -211,7 +213,8 @@ const ICONS = {
   palette:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.5-1.8-.3-1 .3-2 1.4-2H17a4 4 0 0 0 4-4c0-5-4-10.2-9-10.2z"/><circle cx="7.8" cy="11" r=".9"/><circle cx="10.5" cy="7.2" r=".9"/><circle cx="15" cy="8" r=".9"/></svg>',
   mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   send:'<svg viewBox="0 0 24 24"><path d="M21 4 3 11l5.5 2L10 19l3-3.5 4.5 3.3L21 4z"/></svg>',
-  trend:'<svg viewBox="0 0 24 24"><path d="m4 16 5-5 4 4 7-8M15 7h5v5"/></svg>'
+  trend:'<svg viewBox="0 0 24 24"><path d="m4 16 5-5 4 4 7-8M15 7h5v5"/></svg>',
+  snow:'<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1M9 5l3 3 3-3M9 19l3-3 3 3M5 9l3 3-3 3M19 9l-3 3 3 3"/></svg>'
 };
 const ARROW='<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 const BELL='<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 20.5a2 2 0 0 0 4 0"/></svg>';
@@ -258,8 +261,8 @@ const GROUPS = [
      pills:[["","Скоро"]], status:"soon", price:null, action:"wait", topic:"colortype"},
   ]},
   {id:"free", title:"Полезное", items:[
-    {id:"winter-season-guide", icon:"trend", feature:true, title:"Зимний сезонный гайд 2026/27",
-     desc:"Бесплатный гид по трендам зимы: образы, цвета, фасоны и подборка сумок.", pills:[["soft","Бесплатно"]], status:"open", action:"link", url:"https://ainurkarimovastyle.github.io/ainur-winter-guide-2026/"},
+    {id:"winter-season-guide", icon:"snow", feature:true, title:"Зимний сезонный гайд 2026/27",
+     desc:"Бесплатный гид по трендам зимы: образы, цвета, фасоны и подборка сумок.", pills:[["soft","Бесплатно"]], status:"open", action:"link", url:"https://t.me/c/1851570257/959"},
     {id:"trends", icon:"trend", title:"Шпаргалка по трендам",
      desc:"Короткий разбор трендов сезона в Telegram-канале.", pills:[["soft","Бесплатно"]], status:"open", action:"link", url:"https://t.me/c/1851570257/789"},
     {id:"podcast", icon:"mic", title:"Подкаст «Как найти свой стиль»",
