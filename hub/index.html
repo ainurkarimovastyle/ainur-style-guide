@@ -28,17 +28,16 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .hidden{display:none!important}
 
 /* ───── профиль ───── */
-.viewer{display:flex;align-items:center;gap:9px;width:100%;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.viewer{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 18px}
 .viewer-avatar{flex:0 0 36px;width:36px;height:36px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--wine-soft);color:var(--wine);font:700 16px/1 var(--sans)}
 .viewer-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .viewer-copy{min-width:0}
 .viewer-greeting{margin:0;color:var(--ink);font:600 16px/1.2 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
-.profile-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 12px}
-.menu-intro{min-width:0;margin:0;color:var(--ink-2);font:400 10.5px/1.25 var(--sans)}
+.menu-intro{margin:13px 2px 0;color:var(--ink-2);font:400 11.5px/1.35 var(--sans)}
 .profile{display:grid;grid-template-columns:auto 1fr;gap:11px;align-items:center}
 .ava{width:68px;height:68px;border-radius:50%;padding:3px;background:var(--card);box-shadow:0 0 0 1.5px var(--wine),0 8px 24px rgba(14,14,16,.10)}
 .ava span{display:block;width:100%;height:100%;border-radius:50%;background:#222 url("assets/ainur-portrait.jpg") center/cover}
-.profile-copy{min-width:0}
+.profile-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .name{font:600 clamp(19px,5.7vw,25px)/1.1 var(--sans);letter-spacing:-.035em;margin:0;white-space:nowrap}
 .name span{display:inline;color:var(--ink-3);font-weight:500;margin-left:.22em}
 .badge{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 7px 4px 6px;border-radius:999px;background:var(--wine);color:#fff;font:600 8px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;box-shadow:0 4px 12px rgba(122,28,44,.22);white-space:nowrap}
@@ -51,7 +50,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .sold{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:var(--ink);color:#fff;font:700 10px/1.4 var(--sans);letter-spacing:.08em;vertical-align:1px}
 
 /* ───── меню ───── */
-.h2{font:600 24px/1.1 var(--sans);letter-spacing:-.03em;margin:30px 0 14px}
+.h2{font:600 24px/1.1 var(--sans);letter-spacing:-.03em;margin:22px 0 14px}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 4px;padding:2px 20px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;padding:9px 16px;border-radius:999px;background:var(--card);font:500 13.5px/1 var(--sans);color:var(--ink-2);transition:.15s}
@@ -160,15 +159,12 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
       <p class="viewer-greeting" id="viewerGreeting">Привет!</p>
     </div>
   </section>
-  <div class="profile-heading">
-    <p class="menu-intro">Это главное меню продуктов стилиста</p>
-    <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.4 1.4 6.4L12 16.9 6.3 20.2l1.4-6.4L2.8 9.4l6.5-.6z"/></svg>Top Stylist · Astana</span>
-  </div>
 
   <!-- профиль стилиста -->
   <section class="profile">
     <a class="ava" href="https://instagram.com/ainurkarimova.style" aria-label="Instagram"><span></span></a>
     <div class="profile-copy">
+      <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.4 1.4 6.4L12 16.9 6.3 20.2l1.4-6.4L2.8 9.4l6.5-.6z"/></svg>Top Stylist · Astana</span>
       <h1 class="name">Ainur<span>Karimova</span></h1>
     </div>
   </section>
@@ -179,6 +175,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
     <li>Обучение стилистике индивидуально / в группе</li>
     <li><span>Места на личную работу <span class="sold">SOLD OUT</span></span></li>
   </ul>
+  <p class="menu-intro">Это главное меню продуктов стилиста</p>
 
   <!-- меню -->
   <h2 class="h2">Выбирай формат</h2>
