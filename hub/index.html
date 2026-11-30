@@ -175,7 +175,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
     <a class="ct-b" href="https://wa.me/77714200042"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.9 7L4 20l1.1-4A8 8 0 1 1 20 12z"/><path d="M9 9c0 3 3 6 6 6l1-1.5-2-1-1 .7c-.8-.4-1.5-1.1-1.9-1.9l.7-1-1-2z"/></svg>WhatsApp</a>
   </div>
 
-  <p class="legal">ИП Габбасова Айнур Кудайбергеновна · ИНН 860901403522<br><a href="#" id="offer">Публичная оферта</a></p>
+  <p class="legal">ИП Габбасова Айнур Кудайбергеновна · ИИН 860901403522<br><a href="../offer/" id="offer">Публичная оферта</a></p>
 </div>
 
 <!-- нижний лист -->
@@ -412,7 +412,6 @@ function close(){
 }
 $("#shade").addEventListener("click", close);
 let toastT; function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),1800); }
-$("#offer").addEventListener("click", e => { e.preventDefault(); toast("Оферта скоро появится"); });
 
 // регистрируем открывшего мини-апп (картотека клиентов) и узнаём, админ ли он
 const API = "https://zafgwbfgutlbudqevpal.supabase.co/functions/v1/guide-bot";
