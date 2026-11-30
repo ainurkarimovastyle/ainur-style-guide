@@ -28,22 +28,22 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .hidden{display:none!important}
 
 /* ───── профиль ───── */
-.viewer{display:flex;align-items:center;gap:12px;margin:0 0 24px;padding:10px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
-.viewer-avatar{flex:0 0 52px;width:52px;height:52px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--wine-soft);color:var(--wine);font:700 21px/1 var(--sans)}
+.viewer{display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.viewer-avatar{flex:0 0 36px;width:36px;height:36px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--wine-soft);color:var(--wine);font:700 16px/1 var(--sans)}
 .viewer-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .viewer-copy{min-width:0}
-.viewer-kicker{margin:0 0 3px;color:var(--wine);font:700 10px/1.2 var(--sans);letter-spacing:.09em;text-transform:uppercase}
-.viewer-greeting{margin:0;color:var(--ink);font:600 20px/1.2 var(--sans);letter-spacing:-.025em;overflow-wrap:anywhere}
-.profile{position:relative;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding-top:8px}
-.ava{width:88px;height:88px;border-radius:50%;padding:3px;background:var(--card);box-shadow:0 0 0 1.5px var(--wine),0 8px 24px rgba(14,14,16,.10)}
+.viewer-greeting{margin:0;color:var(--ink);font:600 16px/1.2 var(--sans);letter-spacing:-.02em;overflow-wrap:anywhere}
+.menu-intro{margin:9px 0 17px;color:var(--ink-2);font:400 11.5px/1.35 var(--sans)}
+.profile{display:grid;grid-template-columns:auto 1fr;gap:13px;align-items:center}
+.ava{width:76px;height:76px;border-radius:50%;padding:3px;background:var(--card);box-shadow:0 0 0 1.5px var(--wine),0 8px 24px rgba(14,14,16,.10)}
 .ava span{display:block;width:100%;height:100%;border-radius:50%;background:#222 url("assets/ainur-portrait.jpg") center/cover}
-.name{font:600 30px/1.02 var(--sans);letter-spacing:-.035em;margin:14px 0 0}
+.profile-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.name{font:600 30px/1.02 var(--sans);letter-spacing:-.035em;margin:0}
 .name span{display:block;color:var(--ink-3);font-weight:500}
-.badge{position:absolute;top:-2px;right:0;display:inline-flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:999px;background:var(--wine);color:#fff;font:600 8.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;box-shadow:0 4px 12px rgba(122,28,44,.22);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:999px;background:var(--wine);color:#fff;font:600 8.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;box-shadow:0 4px 12px rgba(122,28,44,.22);white-space:nowrap}
 .badge svg{width:9px;height:9px;fill:#fff}
-.profile-intro{margin:15px 0 0;color:var(--ink-2);font:400 13.5px/1.45 var(--sans);text-align:left}
 
-.bio{margin:18px 0 0;padding:14px 14px;list-style:none;display:grid;gap:5px;background:var(--card);border-radius:var(--r-lg)}
+.bio{margin:16px 0 0;padding:14px 14px;list-style:none;display:grid;gap:5px;background:var(--card);border-radius:var(--r-lg)}
 .bio li{display:flex;gap:8px;align-items:flex-start;font:500 12.5px/1.35 var(--sans);color:var(--ink)}
 .bio li::before{content:"";flex:0 0 5px;height:5px;margin-top:6px;border-radius:50%;background:var(--wine)}
 .bio a{color:var(--wine);font-weight:600}
@@ -156,22 +156,23 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
   <section class="viewer" aria-label="Ваш профиль Telegram">
     <span class="viewer-avatar" id="viewerAvatar" aria-hidden="true"><span id="viewerInitial">✦</span></span>
     <div class="viewer-copy">
-      <p class="viewer-kicker">Ваш личный кабинет</p>
       <p class="viewer-greeting" id="viewerGreeting">Привет!</p>
     </div>
   </section>
+  <p class="menu-intro">Главное меню продуктов стилиста</p>
 
   <!-- профиль стилиста -->
   <section class="profile">
     <a class="ava" href="https://instagram.com/ainurkarimova.style" aria-label="Instagram"><span></span></a>
-    <h1 class="name">Ainur<span>Karimova</span></h1>
-    <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.4 1.4 6.4L12 16.9 6.3 20.2l1.4-6.4L2.8 9.4l6.5-.6z"/></svg>Top Stylist · Astana</span>
+    <div class="profile-copy">
+      <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.4 1.4 6.4L12 16.9 6.3 20.2l1.4-6.4L2.8 9.4l6.5-.6z"/></svg>Top Stylist · Astana</span>
+      <h1 class="name">Ainur<span>Karimova</span></h1>
+    </div>
   </section>
-  <p class="profile-intro">Главное меню продуктов стилиста Айнур Каримовой</p>
 
   <ul class="bio">
     <li>Эксперт по имиджу</li>
-    <li><span>Ювелирный консультант. Партнёр <a href="https://instagram.com/astteria.kazakhstan">@astteria.kazakhstan</a></span></li>
+    <li><span>Партнёр <a href="https://instagram.com/astteria.kazakhstan">Astteria</a></span></li>
     <li>Обучение стилистике индивидуально / в группе</li>
     <li><span>Места на личную работу <span class="sold">SOLD OUT</span></span></li>
   </ul>
