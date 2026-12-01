@@ -300,7 +300,7 @@ function render(filter){
       const thumb = it.image ? `<img src="${it.image}" alt="" loading="lazy" decoding="async">` : ICONS[it.icon];
       if(it.action==="guide"){
         if(it.archived) pills.push('<span class="pill">Архив</span>');
-        const guideLabel = GUIDE_ACCESS === null ? "Проверяем доступ…" : GUIDE_ACCESS ? "Открыть" : it.archived ? "Нет доступа" : "14 000 ₸ — Забрать";
+        const guideLabel = GUIDE_ACCESS === null ? "Проверяем доступ…" : GUIDE_ACCESS ? "Открыть" : it.archived ? "Нет доступа" : "15 000 ₸ — Забрать";
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
@@ -404,7 +404,7 @@ function sheet(it){
     if(GUIDE_ACCESS === true) add("dark", "Открыть", "доступ уже есть", () => { location.href = GUIDE_URL; });
     else if(GUIDE_ACCESS === null) add("dark", "Проверяем доступ…", "", () => toast("Проверяем доступ"));
     else if(it.archived) add("alt", "Нет доступа", "продажа завершена", () => toast("Этот гайд больше не продаётся"));
-    else add("dark", "14 000 ₸ — Забрать", "способы оплаты — в платёжном боте", () => openLink(PAY_BOT_URL));
+    else add("dark", "15 000 ₸ — Забрать", "способы оплаты — в платёжном боте", () => openLink(PAY_BOT_URL));
     if(!it.archived) add("alt", "Открыть гайд", "если уже оплачен", () => { location.href = GUIDE_URL; });
     $("#sNote").textContent = it.archived ? "Купившие гайд могут открыть его в архиве до 60 дней после переноса. Точную дату закрытия сообщим отдельно." : "Цена и способы оплаты — в платёжном боте. После подтверждения оплаты вернитесь сюда за гайдом.";
   } else if(it.action==="prebook") {
