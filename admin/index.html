@@ -42,7 +42,7 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 .st.ok{background:var(--wine-soft);color:var(--wine)}
 .st.bad{background:#FBE9E7;color:#B3261E}
 .empty,.err{padding:28px 10px;text-align:center;color:var(--ink-3)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;background:var(--fill);border-radius:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:12px;background:var(--fill);border-radius:14px}
 .seg button{height:38px;border:0;border-radius:11px;background:none;color:var(--ink-2);font:600 14px var(--sans);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(14,14,16,.08)}
 .tp{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;margin-bottom:8px;border:0;border-radius:16px;background:var(--fill);color:var(--ink);font:600 14.5px/1.25 var(--sans);text-align:left;cursor:pointer}
@@ -50,19 +50,21 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 .tp b{flex:0 0 auto;min-width:34px;padding:6px 10px;border-radius:999px;background:var(--wine);color:#fff;text-align:center;font:700 14px/1 var(--sans)}
 .tp.on{background:var(--wine-soft);box-shadow:inset 0 0 0 1.5px var(--wine)}
 .note{margin:14px 4px 0;font:400 12px/1.45 var(--sans);color:var(--ink-3)}
+.reply{width:100%;min-height:84px;resize:vertical;padding:11px 12px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:500 14px/1.4 var(--sans)}
+.reply-to{margin:0 0 8px;font:600 13px var(--sans);color:var(--wine)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Клиенты бота</h1>
-  <div class="seg" id="seg"><button class="on" data-m="all">Все клиенты</button><button data-m="bell">Колокольчики</button></div>
+  <div class="seg" id="seg"><button class="on" data-m="all">Клиенты</button><button data-m="bell">Колокольчики</button><button data-m="support">Сообщения</button></div>
   <div class="stats">
     <div class="stat"><b id="sAll">–</b><span>всего в картотеке</span></div>
     <div class="stat"><b id="sSel">–</b><span>по выбранным датам</span></div>
     <div class="stat hl"><b id="sReach">–</b><span>им можно писать</span></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="filters">
     <div id="topics" hidden></div>
     <div id="fieldBox"><span class="lab">Дата, по которой выбираем</span>
     <select id="field">
@@ -90,6 +92,13 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
     <button class="btn" id="exp">⬇ Выгрузить список в чат</button>
   </div>
 
+  <div class="panel" id="supportPanel" hidden>
+    <p class="cap">Последние 100 сообщений в платёжный бот. PDF-чеки также приходят вам в чат с платёжным ботом.</p>
+    <p class="reply-to" id="replyTo">Выберите покупателя ниже</p>
+    <textarea class="reply" id="replyText" placeholder="Ответ покупателю" maxlength="4000"></textarea>
+    <button class="btn" id="sendReply" disabled>Отправить ответ</button>
+  </div>
+
   <div class="cap" id="cap"></div>
   <div class="list" id="list"></div>
   <p class="note">Время указано по Астане. «Можно писать» — те, кто нажал «Старт» в боте и не заблокировал его: только им бот может отправить рассылку. Остальные пока только открывали приложение.</p>
@@ -100,7 +109,7 @@ const tg = window.Telegram && Telegram.WebApp;
 const PREVIEW = new URLSearchParams(location.search).get("preview");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const state = {dir:"desc", mode:"all", topic:null};
+const state = {dir:"desc", mode:"all", topic:null, replyTo:null};
 
 async function api(body){
   const payload = PREVIEW ? {preview:PREVIEW, ...body} : {initData: tg ? tg.initData : "", ...body};
@@ -115,6 +124,7 @@ const plural = (n,a,b,c) => { const m=n%10, h=n%100; return m===1&&h!==11?a:(m>=
 
 async function load(){
   if (state.mode === "bell") return loadBell();
+  if (state.mode === "support") return loadSupport();
   $("#list").innerHTML = ""; $("#cap").textContent = "Загружаю…";
   const r = await api({action:"clients", ...params()});
   if (r.status !== 200 || !r.data){
@@ -137,6 +147,44 @@ async function load(){
 }
 const PAYSRC = {apipay:"Kaspi", kaspi:"Kaspi", tribute:"Tribute", manual:"вручную"};
 const PRODUCTS = {"guide-winter-26":"Shopping Guide · Зима 26/27"};
+
+async function loadSupport(){
+  $("#list").innerHTML = ""; $("#cap").textContent = "Загружаю сообщения…";
+  const r = await api({action:"support_inbox"});
+  if (r.status !== 200 || !r.data?.ok){
+    $("#cap").textContent = "";
+    $("#list").innerHTML = `<div class="err">${r.status===403||r.status===401?"Этот раздел только для админов.":"Сообщения пока недоступны. Попробуйте ещё раз."}</div>`;
+    return;
+  }
+  const people = Object.fromEntries((r.data.people||[]).map(u => [u.tg_id,u]));
+  const messages = r.data.messages||[];
+  $("#cap").textContent = `${messages.length} последних сообщений`;
+  $("#list").innerHTML = messages.length ? messages.map(m => {
+    const u = people[m.tg_id]||{};
+    const name = [u.first_name,u.last_name].filter(Boolean).join(" ") || u.username || `Telegram ID ${m.tg_id}`;
+    const when = new Date(m.created_at).toLocaleString("ru-RU",{timeZone:"Asia/Almaty"});
+    return `<div class="cl"><h4>${esc(m.direction==="admin"?"Ответ администратора":name)}<small>${esc(when)}</small></h4>
+      <p>Telegram ID ${esc(m.tg_id)}${u.username?` · @${esc(u.username)}`:""}</p>
+      <p>${esc(m.body || (m.kind==="pdf"?"PDF-чек":"Медиафайл"))}${m.file_name?`<br>📎 ${esc(m.file_name)}`:""}</p>
+      ${m.direction==="customer"?`<button class="chip" data-reply="${esc(m.tg_id)}">Ответить</button>`:""}</div>`;
+  }).join("") : `<div class="empty">Сообщений пока нет.</div>`;
+}
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest("[data-reply]"); if(!b) return;
+  state.replyTo = Number(b.dataset.reply);
+  $("#replyTo").textContent = `Ответ для Telegram ID ${state.replyTo}`;
+  $("#sendReply").disabled = false;
+  $("#replyText").focus();
+});
+$("#sendReply").addEventListener("click", async () => {
+  const text = $("#replyText").value.trim();
+  if(!state.replyTo || !text) return;
+  const b = $("#sendReply"); b.disabled = true; b.textContent = "Отправляю…";
+  const r = await api({action:"support_reply",customer_tg_id:state.replyTo,text});
+  b.textContent = r.status===200&&r.data?.ok ? "Ответ отправлен" : "Не удалось отправить";
+  if(r.status===200&&r.data?.ok){ $("#replyText").value=""; await loadSupport(); }
+  setTimeout(() => { b.textContent="Отправить ответ"; b.disabled=!state.replyTo; },2500);
+});
 
 async function loadBell(){
   $("#list").innerHTML = ""; $("#cap").textContent = "Загружаю…";
@@ -169,6 +217,9 @@ $("#seg").addEventListener("click", e => {
   state.mode = b.dataset.m; state.topic = null;
   document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
   const bell = state.mode === "bell";
+  const support = state.mode === "support";
+  $("#filters").hidden = support; $("#supportPanel").hidden = !support;
+  $(".stats").hidden = support;
   $("#topics").hidden = !bell; $("#fieldBox").hidden = bell; $("#productBox").hidden = bell;
   load();
 });
