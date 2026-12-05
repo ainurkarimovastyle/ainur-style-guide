@@ -86,6 +86,7 @@ img{display:block;max-width:100%}
 .badges{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .badge{font:600 11px/1 var(--sans);padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink)}
 .badge.sale{background:var(--ink);color:#fff}
+.badge.new{background:#7A1C2C;color:#fff}
 .badge.trend{color:var(--accent)}
 .badge.find{background:#7A1C2C;color:#fff}
 .findbtn{position:absolute;right:46px;bottom:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -607,7 +608,7 @@ function bindImgs(root){
 
 function card(i){
   const badges = [];
-  if (i.promo_label) badges.push(`<span class="badge sale">${esc(i.promo_label)}</span>`);
+  if (i.promo_label) badges.push(`<span class="badge ${i.promo_label.toUpperCase()==="NEW"?"new":"sale"}">${esc(i.promo_label)}</span>`);
   if (i.trend) badges.push(`<span class="badge trend">Тренд</span>`);
   if (i.base) badges.push(`<span class="badge">База</span>`);
   if (i.find || (i.comment && i.comment.startsWith("★"))) badges.push(`<span class="badge find">★ Находка</span>`);
@@ -695,7 +696,7 @@ function openDetail(id){
   if (i.color) facts.push(["Цвет", i.color]);
   if (i.composition) facts.push(["Состав", i.composition]);
   if ((i.body_types||[]).length) facts.push(["Фигура", i.body_types.map(b => BODY[b]).join(", ")]);
-  const tags = [i.trend&&"Тренд", i.base&&"База", i.find&&"Находка", i.promo_label&&("Скидка "+i.promo_label)].filter(Boolean);
+  const tags = [i.trend&&"Тренд", i.base&&"База", i.find&&"Находка", i.promo_label&&(i.promo_label.toUpperCase()==="NEW"?"NEW":"Скидка "+i.promo_label)].filter(Boolean);
   $("#dbody").innerHTML = `
     <div class="pic"><img alt="${esc(i.name)}" referrerpolicy="no-referrer" src="${esc(i.image)}"></div>
     <div class="store d-store">${esc(i.store)} · ${esc(i.subcategory || i.category)}</div>
