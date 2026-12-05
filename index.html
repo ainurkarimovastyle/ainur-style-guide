@@ -549,12 +549,13 @@ function matches(i, F, skip){
   return true;
 }
 
+const isNewTag = label => ["NEW", "NEW YEAR"].includes(String(label ?? "").trim().toUpperCase());
 function list(){
   const out = ITEMS.filter(i => matches(i, S));
   if (S.sort === "asc") out.sort((a,b) => (a.price??1e12)-(b.price??1e12));
   else if (S.sort === "desc") out.sort((a,b) => (b.price??0)-(a.price??0));
   else if (S.sort === "sale") out.sort((a,b) => (b.old_price?1:0)-(a.old_price?1:0) || a.sort-b.sort);
-  else { const f = i => (i.find || (i.comment && i.comment.startsWith("★"))) ? 1 : 0; out.sort((a,b) => f(b)-f(a) || a.sort-b.sort); }
+  else { const rank = i => isNewTag(i.promo_label) ? 0 : (i.find || (i.comment && i.comment.startsWith("★"))) ? 1 : 2; out.sort((a,b) => rank(a)-rank(b) || a.sort-b.sort); }
   return out;
 }
 
@@ -608,7 +609,7 @@ function bindImgs(root){
 
 function card(i){
   const badges = [];
-  if (i.promo_label) badges.push(`<span class="badge ${i.promo_label.toUpperCase()==="NEW"?"new":"sale"}">${esc(i.promo_label)}</span>`);
+  if (i.promo_label) badges.push(`<span class="badge ${isNewTag(i.promo_label)?"new":"sale"}">${esc(isNewTag(i.promo_label)?i.promo_label.trim().toUpperCase():i.promo_label)}</span>`);
   if (i.trend) badges.push(`<span class="badge trend">Тренд</span>`);
   if (i.base) badges.push(`<span class="badge">База</span>`);
   if (i.find || (i.comment && i.comment.startsWith("★"))) badges.push(`<span class="badge find">★ Находка</span>`);
@@ -696,7 +697,7 @@ function openDetail(id){
   if (i.color) facts.push(["Цвет", i.color]);
   if (i.composition) facts.push(["Состав", i.composition]);
   if ((i.body_types||[]).length) facts.push(["Фигура", i.body_types.map(b => BODY[b]).join(", ")]);
-  const tags = [i.trend&&"Тренд", i.base&&"База", i.find&&"Находка", i.promo_label&&(i.promo_label.toUpperCase()==="NEW"?"NEW":"Скидка "+i.promo_label)].filter(Boolean);
+  const tags = [i.trend&&"Тренд", i.base&&"База", i.find&&"Находка", i.promo_label&&(isNewTag(i.promo_label)?i.promo_label.trim().toUpperCase():"Скидка "+i.promo_label)].filter(Boolean);
   $("#dbody").innerHTML = `
     <div class="pic"><img alt="${esc(i.name)}" referrerpolicy="no-referrer" src="${esc(i.image)}"></div>
     <div class="store d-store">${esc(i.store)} · ${esc(i.subcategory || i.category)}</div>
