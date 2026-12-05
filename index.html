@@ -283,6 +283,9 @@ const qs = new URLSearchParams(location.search);
 const previewToken = qs.get("preview");
 
 let ITEMS = [];
+let CATALOG_VERSION = null;
+let CATALOG_READY = false;
+let CATALOG_SYNCING = false;
 const S = {cat:"all", sub:null, sort:"def", stores:new Set(), prices:new Set(), body:new Set(), mats:new Set(), colors:new Set(), base:false, trend:false, sale:false, delOnly:false};
 let draft = null;
 let DEV = !!previewToken; // режим команды: можно помечать карточки на удаление
@@ -300,7 +303,7 @@ const plural = (n,a,b,c) => {const m=n%10,h=n%100; return n+" "+(m===1&&h!==11?a
 
 async function api(body){
   const payload = previewToken ? {preview:previewToken, ...body} : {initData: tg ? tg.initData : "", ...body};
-  const r = await fetch(CONFIG.api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const r = await fetch(CONFIG.api,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   let j = null; try { j = await r.json(); } catch(e) {}
   return {status:r.status, data:j};
 }
@@ -324,12 +327,14 @@ async function boot(){
   try { res = await api({action:"items"}); } catch(e){ res = {status:0}; }
   if (res.status === 200 && res.data && res.data.access){
     ITEMS = res.data.items || [];
+    CATALOG_VERSION = res.data.version ?? null;
     if (res.data.dev) DEV = true;
     setState("");
     initUI();
     showHome();
     updateDelBar();
     $("#tabbar").hidden = false; $("#foot").hidden = false;
+    CATALOG_READY = true;
     return;
   }
   if (res.status === 200 && res.data && res.data.access === false){
@@ -411,9 +416,32 @@ async function syncFlags(){
     if (ch){ updateDelBar(); if (S.delOnly) renderBrowse(); }
   } catch(e){} finally { SYNCING = false; }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) syncFlags(); });
-window.addEventListener("focus", syncFlags);
+async function syncCatalog(){
+  if (!CATALOG_READY || CATALOG_SYNCING || document.hidden) return;
+  CATALOG_SYNCING = true;
+  try {
+    const check = await api({action:"catalog_version"});
+    if (check.status !== 200 || !check.data?.version) return;
+    if (check.data.version === CATALOG_VERSION) return;
+    const res = await api({action:"items"});
+    if (res.status !== 200 || !res.data?.access || !Array.isArray(res.data.items)) return;
+    const oldLength = ITEMS.length, loaded = RN, scroll = window.scrollY;
+    ITEMS = res.data.items;
+    CATALOG_VERSION = res.data.version ?? check.data.version;
+    renderHome();
+    if (TAB === "shop") {
+      renderBrowse();
+      const target = Math.min(RL.length, loaded + Math.max(0, ITEMS.length - oldLength));
+      while (RN < target) moreCards(false);
+      window.scrollTo({top:scroll});
+    } else renderList();
+    updateDelBar();
+  } catch(e) {} finally { CATALOG_SYNCING = false; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ syncFlags(); syncCatalog(); } });
+window.addEventListener("focus", () => { syncFlags(); syncCatalog(); });
 setInterval(syncFlags, 20000);
+setInterval(syncCatalog, 10000);
 
 function updateDelBar(){
   if (!DEV) return;
