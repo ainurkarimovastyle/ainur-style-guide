@@ -63,6 +63,8 @@ img{display:block;max-width:100%}
 .store-chip:active{transform:scale(.97)}
 .store-chip.on{background:var(--ink);color:#fff}
 .store-chip.on img{filter:invert(1)}
+.store-chip.holiday,.store-chip.holiday.on{background:#fff;color:#111;font-family:"Inter",sans-serif;font-weight:600;letter-spacing:.02em;border:1px solid #111}
+.store-chip.holiday.on{box-shadow:inset 0 0 0 1px #111}
 
 /* под-категории, активные фильтры */
 .subs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 12px}
@@ -93,6 +95,14 @@ img{display:block;max-width:100%}
 .findbtn svg{width:16px;height:16px;fill:none;stroke:#7A1C2C;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .findbtn.on{background:#7A1C2C}
 .findbtn.on svg{stroke:#fff;fill:#fff}
+.tagbtn{position:absolute;left:8px;bottom:8px;z-index:2;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#111;padding:8px 10px;font:600 11px/1 var(--sans);cursor:pointer}
+.tag-editor{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.tag-editor h3{margin:0 0 12px;font-size:15px}
+.tag-options{display:flex;flex-wrap:wrap;gap:8px}
+.tag-options label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 11px;font-size:13px;cursor:pointer}
+.tag-options input{accent-color:#162A3B}
+.tag-editor button{margin-top:12px;border:0;border-radius:12px;background:var(--ink);color:#fff;padding:11px 16px;font-weight:600}
+.tag-editor small{display:block;min-height:18px;margin-top:8px;color:var(--ink-2)
 .heart{position:absolute;right:8px;top:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .heart svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:1.8}
 .heart.on{background:var(--ink)}
@@ -286,9 +296,10 @@ let ITEMS = [];
 let CATALOG_VERSION = null;
 let CATALOG_READY = false;
 let CATALOG_SYNCING = false;
-const S = {cat:"all", sub:null, sort:"def", stores:new Set(), prices:new Set(), body:new Set(), mats:new Set(), colors:new Set(), base:false, trend:false, sale:false, delOnly:false};
+const S = {cat:"all", sub:null, sort:"def", stores:new Set(), prices:new Set(), body:new Set(), mats:new Set(), colors:new Set(), newYear:false, base:false, trend:false, sale:false, delOnly:false};
 let draft = null;
 let DEV = !!previewToken; // режим команды: можно помечать карточки на удаление
+let CAN_EDIT_TAGS = false;
 let TAB = "shop"; // shop | list
 
 let WISH = new Set();
@@ -329,6 +340,7 @@ async function boot(){
     ITEMS = res.data.items || [];
     CATALOG_VERSION = res.data.version ?? null;
     if (res.data.dev) DEV = true;
+    CAN_EDIT_TAGS = !!res.data.dev;
     setState("");
     initUI();
     showHome();
@@ -361,6 +373,8 @@ function initUI(){
 }
 
 function cardClick(e){
+  const tb = e.target.closest(".tagbtn");
+  if (tb){ e.stopPropagation(); openDetail(+tb.dataset.id); return; }
   const d = e.target.closest(".delbtn");
   if (d){ e.stopPropagation(); toggleMark(+d.dataset.id); return; }
   const fd = e.target.closest(".findbtn");
@@ -409,7 +423,7 @@ async function syncFlags(){
           const fb = c.querySelector(".findbtn"); fb && fb.classList.toggle("on", f);
           const has = c.querySelector(".badge.find");
           if (f && !has){ let bs = c.querySelector(".badges"); if (!bs){ bs = document.createElement("div"); bs.className = "badges"; c.querySelector(".pic").appendChild(bs); } const el = document.createElement("span"); el.className = "badge find"; el.textContent = "★ Находка"; bs.appendChild(el); }
-          else if (!f && has && !(i.comment && i.comment.startsWith("★"))) has.remove();
+          else if (!f && has) has.remove();
         });
       }
     }
@@ -521,8 +535,8 @@ function renderHome(){
   $("#catGrid").innerHTML = cats.map(catTile).join("");
   $("#catGrid").onclick = e => { const b = e.target.closest(".cat-tile"); if(!b) return; pickCategory(b.dataset.c); };
   const stores = [...new Set(ITEMS.map(i => i.store))].sort((a,b) => (a==="Другое")-(b==="Другое") || a.localeCompare(b));
-  $("#storeScroller").innerHTML = stores.map(storeChip).join("");
-  $("#storeScroller").onclick = e => { const b = e.target.closest(".store-chip"); if(!b) return; pickStore(b.dataset.s); };
+  $("#storeScroller").innerHTML = `<button type="button" class="store-chip holiday" id="newYearChip" aria-pressed="${S.newYear}">NEW YEAR</button>` + stores.map(storeChip).join("");
+  $("#storeScroller").onclick = e => { if (e.target.closest("#newYearChip")){ S.newYear = !S.newYear; haptic(); markSelection(); renderBrowse(); nudgeToResults(); track("new_year",{on:S.newYear}); return; } const b = e.target.closest(".store-chip[data-s]"); if(!b) return; pickStore(b.dataset.s); };
   markSelection();
 }
 
@@ -538,6 +552,7 @@ function pickStore(s){
   track("store",{s:[...S.stores]});
 }
 function markSelection(){
+  const holiday = $("#newYearChip"); if (holiday){ holiday.classList.toggle("on", S.newYear); holiday.setAttribute("aria-pressed", String(S.newYear)); }
   document.querySelectorAll(".cat-tile").forEach(t => t.classList.toggle("on", t.dataset.c === S.cat));
   document.querySelectorAll(".store-chip").forEach(t => t.classList.toggle("on", S.stores.has(t.dataset.s)));
 }
@@ -565,11 +580,12 @@ function catTile(c){
 }
 
 function scrollTop(){ window.scrollTo({top:0}); }
-function blank(){ return {stores:new Set(), prices:new Set(), body:new Set(), mats:new Set(), colors:new Set(), base:false, trend:false, sale:false, sort:S.sort}; }
-function copyFilters(){ return {stores:new Set(S.stores), prices:new Set(S.prices), body:new Set(S.body), mats:new Set(S.mats), colors:new Set(S.colors), base:S.base, trend:S.trend, sale:S.sale, sort:S.sort}; }
-function serialize(){ return {cat:S.cat, sub:S.sub, stores:[...S.stores], prices:[...S.prices], body:[...S.body], mats:[...S.mats], colors:[...S.colors], base:S.base, trend:S.trend, sale:S.sale, sort:S.sort}; }
+function blank(){ return {stores:new Set(), prices:new Set(), body:new Set(), mats:new Set(), colors:new Set(), newYear:false, base:false, trend:false, sale:false, sort:S.sort}; }
+function copyFilters(){ return {stores:new Set(S.stores), prices:new Set(S.prices), body:new Set(S.body), mats:new Set(S.mats), colors:new Set(S.colors), newYear:S.newYear, base:S.base, trend:S.trend, sale:S.sale, sort:S.sort}; }
+function serialize(){ return {cat:S.cat, sub:S.sub, stores:[...S.stores], prices:[...S.prices], body:[...S.body], mats:[...S.mats], colors:[...S.colors], newYear:S.newYear, base:S.base, trend:S.trend, sale:S.sale, sort:S.sort}; }
 
 function matches(i, F, skip){
+  if (F.newYear && !promoTags(i.promo_label).includes("NEW YEAR")) return false;
   if (S.cat !== "all" && i.category !== S.cat) return false;
   if (S.sub && i.subcategory !== S.sub) return false;
   if (skip!=="stores" && F.stores.size && !F.stores.has(i.store)) return false;
@@ -591,11 +607,11 @@ function list(){
   if (S.sort === "asc") out.sort((a,b) => (a.price??1e12)-(b.price??1e12));
   else if (S.sort === "desc") out.sort((a,b) => (b.price??0)-(a.price??0));
   else if (S.sort === "sale") out.sort((a,b) => (b.old_price?1:0)-(a.old_price?1:0) || a.sort-b.sort);
-  else { const rank = i => promoTags(i.promo_label).includes("NEW YEAR") ? 0 : promoTags(i.promo_label).includes("NEW") ? 1 : (i.find || (i.comment && i.comment.startsWith("★"))) ? 2 : 3; out.sort((a,b) => rank(a)-rank(b) || a.sort-b.sort); }
+  else { const rank = i => promoTags(i.promo_label).includes("NEW YEAR") ? 0 : promoTags(i.promo_label).includes("NEW") ? 1 : i.find ? 2 : 3; out.sort((a,b) => rank(a)-rank(b) || a.sort-b.sort); }
   return out;
 }
 
-function activeCount(F){ return F.stores.size+F.prices.size+F.body.size+F.mats.size+F.colors.size+(F.base?1:0)+(F.trend?1:0)+(F.sale?1:0); }
+function activeCount(F){ return F.stores.size+F.prices.size+F.body.size+F.mats.size+F.colors.size+(F.newYear?1:0)+(F.base?1:0)+(F.trend?1:0)+(F.sale?1:0); }
 
 function renderBrowse(){
   const subs = S.cat === "all" ? [] : [...new Set(ITEMS.filter(i => i.category === S.cat && i.subcategory).map(i => i.subcategory))];
@@ -603,6 +619,7 @@ function renderBrowse(){
   $("#subs").innerHTML = subs.map(s => `<button type="button" class="chip${S.sub===s?" on":""}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
 
   const act = [];
+  if (S.newYear) act.push(["newYear","1","NEW YEAR"]);
   S.stores.forEach(v => act.push(["stores",v,v]));
   S.prices.forEach(v => act.push(["prices",v,PRICES.find(p=>p.k===v).t]));
   S.body.forEach(v => act.push(["body",v,BODY[v]]));
@@ -648,13 +665,14 @@ function card(i){
   for (const tag of promoTags(i.promo_label)) badges.push(`<span class="badge ${tag === "NEW" || tag === "NEW YEAR" ? "new" : "sale"}">${esc(tag)}</span>`);
   if (i.trend) badges.push(`<span class="badge trend">Тренд</span>`);
   if (i.base) badges.push(`<span class="badge">База</span>`);
-  if (i.find || (i.comment && i.comment.startsWith("★"))) badges.push(`<span class="badge find">★ Находка</span>`);
+  if (i.find) badges.push(`<span class="badge find">★ Находка</span>`);
   const on = WISH.has(i.id);
   const dm = DEV ? `<button type="button" class="delbtn${i.del?" on":""}" data-id="${i.id}" aria-label="Пометить на удаление"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button>` : "";
   const fb = DEV ? `<button type="button" class="findbtn${i.find?" on":""}" data-id="${i.id}" aria-label="Плашка «Находка»"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 17l-5.4 3 1.2-6L3.3 9.8l6.1-.7z"/></svg></button>` : "";
+  const tb = CAN_EDIT_TAGS ? `<button type="button" class="tagbtn" data-id="${i.id}" aria-label="Изменить метки">Теги</button>` : "";
   return `<div class="card${i.del?" marked":""}" tabindex="0" role="button" data-id="${i.id}">
     <div class="pic"><img alt="${esc(i.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(i.image)}">${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
-      <button type="button" class="heart${on?" on":""}" data-id="${i.id}" aria-label="В список покупок"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-9.5-8.9C.7 7.6 2.4 4 6 4c2 0 3.5 1.1 4.5 2.4C11.5 5.1 13 4 15 4c3.6 0 5.3 3.6 3.5 7.1C19 15.4 12 20 12 20z"/></svg></button>${fb}${dm}
+      <button type="button" class="heart${on?" on":""}" data-id="${i.id}" aria-label="В список покупок"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-9.5-8.9C.7 7.6 2.4 4 6 4c2 0 3.5 1.1 4.5 2.4C11.5 5.1 13 4 15 4c3.6 0 5.3 3.6 3.5 7.1C19 15.4 12 20 12 20z"/></svg></button>${tb}${fb}${dm}
     </div>
     <div class="body"><span class="store">${esc(i.store)}</span><h3>${esc(i.name)}</h3>${i.color?`<span class="col">${esc(i.color)}</span>`:""}
     <div class="row"><span class="price">${money(i.price)}</span>${i.old_price?`<span class="old">${money(i.old_price)}</span>`:""}</div></div></div>`;
@@ -680,7 +698,7 @@ function renderList(){
 }
 
 function removeActive(k,v){
-  if (["base","trend","sale"].includes(k)) S[k] = false; else S[k].delete(v);
+  if (["base","trend","sale","newYear"].includes(k)) S[k] = false; else S[k].delete(v);
   markSelection(); renderBrowse(); track("filters", serialize());
 }
 
@@ -720,6 +738,25 @@ function drawFilters(){
   };
 }
 
+function tagEditor(i){
+  if (!CAN_EDIT_TAGS) return "";
+  const tags = promoTags(i.promo_label);
+  const check = (id, label, on) => `<label><input id="${id}" type="checkbox"${on?" checked":""}>${label}</label>`;
+  return `<div class="tag-editor"><h3>Метки карточки</h3><div class="tag-options">${check("tagNew","NEW",tags.includes("NEW"))}${check("tagNewYear","NEW YEAR",tags.includes("NEW YEAR"))}${check("tagBase","База",!!i.base)}${check("tagTrend","Тренд",!!i.trend)}${check("tagFind","Находка",!!i.find)}</div><button id="saveTags" type="button">Сохранить метки</button><small id="tagStatus"></small></div>`;
+}
+async function saveTags(i){
+  const get = id => !!document.getElementById(id)?.checked;
+  const button = $("#saveTags"), status = $("#tagStatus");
+  const next = {new:get("tagNew"), new_year:get("tagNewYear"), base:get("tagBase"), trend:get("tagTrend"), find:get("tagFind")};
+  button.disabled = true; status.textContent = "Сохраняю…";
+  try {
+    const response = await api({action:"set_tags", id:i.id, ...next});
+    if (response.status !== 200 || !response.data?.ok) throw new Error("save_failed");
+    Object.assign(i, {promo_label:response.data.promo_label, base:next.base, trend:next.trend, find:next.find});
+    if (TAB === "shop") renderBrowse(); else renderList();
+    openDetail(i.id);
+  } catch(e) { button.disabled = false; status.textContent = "Не получилось сохранить. Попробуйте ещё раз."; }
+}
 /* --- detail sheet --- */
 let current = null;
 function updateWishUI(){
@@ -740,10 +777,12 @@ function openDetail(id){
     <div class="d-name">${esc(i.name)}</div>
     <div class="d-price"><span class="price">${money(i.price)}</span>${i.old_price?`<span class="old">${money(i.old_price)}</span>`:""}</div>
     ${tags.length?`<div class="tags">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:""}
+    ${tagEditor(i)}
     ${i.comment?`<div class="note"><b>Комментарий стилиста.</b> ${esc(i.comment)}</div>`:""}
     ${facts.length?`<div class="facts">${facts.map(([k,v]) => `<div><b>${k}</b><span>${esc(v)}</span></div>`).join("")}</div>`:""}
     <p class="fine">Цена и наличие — на момент подборки, на сайте магазина могут отличаться.</p>`;
   updateWishUI();
+  if (CAN_EDIT_TAGS) $("#saveTags").onclick = () => saveTags(i);
   openSheet("#dsheet");
   track("item_open",{id:i.id});
 }
