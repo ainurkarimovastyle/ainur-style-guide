@@ -438,10 +438,17 @@ async function syncCatalog(){
     updateDelBar();
   } catch(e) {} finally { CATALOG_SYNCING = false; }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden){ syncFlags(); syncCatalog(); } });
-window.addEventListener("focus", () => { syncFlags(); syncCatalog(); });
-setInterval(syncFlags, 20000);
-setInterval(syncCatalog, 10000);
+let ACTIVATION_TIMER = null;
+function onGuideActivated(){
+  if (ACTIVATION_TIMER) return;
+  ACTIVATION_TIMER = setTimeout(() => {
+    ACTIVATION_TIMER = null;
+    if (!document.hidden){ syncFlags(); syncCatalog(); }
+  }, 150);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) onGuideActivated(); });
+window.addEventListener("focus", onGuideActivated);
+if (tg?.onEvent) tg.onEvent("activated", onGuideActivated);
 
 function updateDelBar(){
   if (!DEV) return;
