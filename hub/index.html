@@ -318,7 +318,7 @@ function render(filter){
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
             <span class="cd">${it.desc}</span>
           </button>
-          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>Открыть</button><button type="button" class="go" data-live-action aria-label="Открыть эфир">${ARROW}</button></span>
+          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>${LIVE_ACCESS === true ? "Открыть" : LIVE_ACCESS === null ? "Проверяем доступ…" : "Забрать — 9 000 тг"}</button><button type="button" class="go" data-live-action aria-label="Открыть эфир">${ARROW}</button></span>
         </article>`;
       }
       if(it.outcomes){
