@@ -141,6 +141,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .note{margin:12px 0 0;text-align:center;font:400 12px/1.4 var(--sans);color:var(--ink-3)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,30px);opacity:0;z-index:60;padding:11px 18px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1 var(--sans);transition:.25s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.card-cost{display:block;margin-top:12px;font-size:12px;line-height:1.4;color:#aaa}
 </style>
 </head>
 <body>
@@ -303,11 +304,11 @@ function render(filter){
       const thumb = it.image ? `<img src="${it.image}" alt="" loading="lazy" decoding="async">` : ICONS[it.icon];
       if(it.action==="guide"){
         if(it.archived) pills.push('<span class="pill">Архив</span>');
-        const guideLabel = GUIDE_ACCESS === null ? "Проверяем доступ…" : GUIDE_ACCESS ? "Открыть" : it.archived ? "Нет доступа" : "Забрать (15 000 тг)";
+        const guideLabel = GUIDE_ACCESS === null ? "Проверяем доступ…" : GUIDE_ACCESS ? "Открыть" : it.archived ? "Нет доступа" : "Забрать";
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
-            <span class="cd">${it.desc}</span>${it.stores?`<span class="stores">${it.stores}</span>`:""}${it.bonus?`<span class="bonus"><b>★ Бонус</b>${it.bonus}</span>`:""}
+            <span class="cd">${it.desc}</span><span class="card-cost">Стоимость — 15 000 тенге</span>${it.stores?`<span class="stores">${it.stores}</span>`:""}${it.bonus?`<span class="bonus"><b>★ Бонус</b>${it.bonus}</span>`:""}
           </button>
           <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-guide-action>${guideLabel}</button>${!it.archived || GUIDE_ACCESS === true ? `<button type="button" class="go" data-guide-open aria-label="Открыть гайд">${ARROW}</button>` : ""}</span>
         </article>`;
@@ -316,9 +317,9 @@ function render(filter){
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
-            <span class="cd">${it.desc}</span>
+            <span class="cd">${it.desc}</span><span class="card-cost">Стоимость — 9 000 тенге</span>
           </button>
-          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>${LIVE_ACCESS === true ? "Открыть" : LIVE_ACCESS === null ? "Проверяем доступ…" : "Забрать — 9 000 тг"}</button><button type="button" class="go" data-live-action aria-label="Открыть эфир">${ARROW}</button></span>
+          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>${LIVE_ACCESS === true ? "Открыть" : LIVE_ACCESS === null ? "Проверяем доступ…" : "Забрать"}</button><button type="button" class="go" data-live-action aria-label="Открыть эфир">${ARROW}</button></span>
         </article>`;
       }
       if(it.outcomes){
