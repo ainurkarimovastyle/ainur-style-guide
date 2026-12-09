@@ -234,8 +234,8 @@ const GROUPS = [
      pills:[["wine","Хит"]],
      status:"open", archived:false, price:null, action:"guide"},
     {id:"live-styling", icon:"star", image:"assets/live-styling-winter.jpg", title:"Стилизация / Зима 27",
-     desc:"Прямой эфир с Айнур о стилизации зимнего гардероба. Покупателям Shopping Guide доступен без доплаты.",
-     pills:[["soft","Для покупателей гайда — бесплатно"]],
+     desc:"Прямой эфир со мной: раскрываю свои базовые приёмы стилизации образов + приёмы-тренды этого сезона. После эфира поймете как сделать образ интересным даже если у вас в гардеробе \"нечего надеть\".",
+     pills:[["wine","Эфир"]],
      status:"open", price:null, action:"live"},
   ]},
   {id:"learn", title:"Обучение", items:[
@@ -313,13 +313,12 @@ function render(filter){
         </article>`;
       }
       if(it.action==="live"){
-        const label = !LIVE_PAYMENT_READY ? "Скоро откроется" : LIVE_ACCESS === null ? "Проверяем доступ…" : LIVE_ACCESS ? "Открыть доступ" : "Забрать (9 000 тг)";
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
             <span class="cd">${it.desc}</span>
           </button>
-          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>${label}</button></span>
+          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>Открыть</button><button type="button" class="go" data-live-action aria-label="Открыть эфир">${ARROW}</button></span>
         </article>`;
       }
       if(it.outcomes){
@@ -356,7 +355,7 @@ $("#menu").addEventListener("toggle", e => {
   details.open ? OPEN_LEARN.add(id) : OPEN_LEARN.delete(id);
 }, true);
 $("#menu").addEventListener("click", e => {
-  if(e.target.closest("[data-live-action]")){ e.stopPropagation(); if(!LIVE_PAYMENT_READY) return toast("Эфир скоро откроется"); if(LIVE_ACCESS === null) return toast("Проверяем доступ"); if(LIVE_ACCESS) return openLive(); return openLink(LIVE_PAY_BOT_URL); }
+  if(e.target.closest("[data-live-action]")){ e.stopPropagation(); const live = ALL.find(it => it.id === "live-styling"); if(LIVE_ACCESS === true && LIVE_PAYMENT_READY) return openLive(); return sheet(live); }
   if(e.target.closest("[data-guide-action]")){ e.stopPropagation(); if(GUIDE_ACCESS === null){ toast("Проверяем доступ"); return; } if(GUIDE_ACCESS) location.href = GUIDE_URL; else if(e.target.closest(".card") && ALL.find(i => i.id===e.target.closest(".card").dataset.id)?.archived) toast("Этот гайд больше не продаётся"); else openLink(PAY_BOT_URL); return; }
   if(e.target.closest("[data-guide-open]")){ e.stopPropagation(); location.href = GUIDE_URL; return; }
   if(e.target.closest("[data-prebook]")){ e.stopPropagation(); openLink(PREBOOK_URL); return; }
@@ -433,10 +432,10 @@ function sheet(it){
     $("#sNote").textContent = it.archived ? "Купившие гайд могут открыть его в архиве до 60 дней после переноса. Точную дату закрытия сообщим отдельно." : "Цена и способы оплаты — в платёжном боте. После подтверждения оплаты вернитесь сюда за гайдом.";
   } else if(it.action==="live") {
     if(!LIVE_PAYMENT_READY) add("alt", "Скоро откроется", "готовим вход в канал", () => toast("Эфир скоро откроется"));
-    else if(LIVE_ACCESS === true) add("dark", "Открыть доступ", "приглашение в группу эфира", openLive);
+    else if(LIVE_ACCESS === true) add("dark", "Открыть", "приглашение в группу эфира", openLive);
     else if(LIVE_ACCESS === null) add("dark", "Проверяем доступ…", "", () => toast("Проверяем доступ"));
     else add("dark", "Забрать (9 000 тг)", "оплата в платёжном боте", () => openLink(LIVE_PAY_BOT_URL));
-    $("#sNote").textContent = "Покупателям зимнего гайда эфир доступен без доплаты. После отдельной покупки доступ также появится здесь.";
+    $("#sNote").textContent = "После подтверждения оплаты доступ к эфиру появится в этом меню.";
   } else if(it.action==="prebook") {
     add("", "Попасть в предзапись", "сообщение уже подготовлено", () => openLink(PREBOOK_URL));
     $("#sNote").textContent = "Отправьте подготовленное сообщение, чтобы попасть в предзапись.";
