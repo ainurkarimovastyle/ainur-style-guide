@@ -308,7 +308,7 @@ function render(filter){
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
-            <span class="cd">${it.desc}</span><span class="card-cost">Стоимость — 15 000 тенге</span>${it.stores?`<span class="stores">${it.stores}</span>`:""}${it.bonus?`<span class="bonus"><b>★ Бонус</b>${it.bonus}</span>`:""}
+            <span class="cd">${it.desc}</span>${it.stores?`<span class="stores">${it.stores}</span>`:""}${it.bonus?`<span class="bonus"><b>★ Бонус</b>${it.bonus}</span>`:""}<span class="card-cost">Стоимость — 15 000 тенге</span>
           </button>
           <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-guide-action>${guideLabel}</button>${!it.archived || GUIDE_ACCESS === true ? `<button type="button" class="go" data-guide-open aria-label="Открыть гайд">${ARROW}</button>` : ""}</span>
         </article>`;
