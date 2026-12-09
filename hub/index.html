@@ -206,6 +206,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
    ─────────────────────────────────────────────── */
 const GUIDE_URL = "../";
 const PAY_BOT_URL = "https://t.me/ainurkarimova_pay_bot?start=guide_winter_2627";
+const LIVE_PAY_BOT_URL = "https://t.me/ainurkarimova_pay_bot?start=live_styling_2026";
+let LIVE_PAYMENT_READY = false; // сервер включит после проверки канала и отдельного счёта
 const CONTACT   = "https://t.me/ainurkarimova_style";
 const PREBOOK_TEXT = "Здравствуйте! Хочу узнать подробнее о курсе по стилю и попасть в предзапись";
 const PREBOOK_URL = CONTACT + "?text=" + encodeURIComponent(PREBOOK_TEXT);
@@ -231,10 +233,10 @@ const GROUPS = [
      stores:"Zara · Massimo Dutti · Mango · Lime · 12 Storeez · Este",
      pills:[["wine","Хит"]],
      status:"open", archived:false, price:null, action:"guide"},
-    {id:"newyear", icon:"star", image:"assets/shopping-newyear.jpg", title:"Shopping Guide «Новый год 2027»",
-     desc:"Образы, на которые оборачиваются. Самые актуальные и стильные вещи, чтобы собрать все взгляды на корпоративе и в новогоднюю ночь и услышать: «где ты это купила? 😍»",
-     pills:[["soft","Откроется в декабре"]],
-     status:"soon", price:null, action:"wait", topic:"newyear", eyebrow:"Откроется в декабре"},
+    {id:"live-styling", icon:"star", image:"assets/live-styling-winter.jpg", title:"Стилизация / Зима 27",
+     desc:"Прямой эфир с Айнур о стилизации зимнего гардероба. Покупателям Shopping Guide доступен без доплаты.",
+     pills:[["soft","Для покупателей гайда — бесплатно"]],
+     status:"open", price:null, action:"live"},
   ]},
   {id:"learn", title:"Обучение", items:[
     {id:"intensive", icon:"group", image:"assets/fashion-course.jpg", title:"Fashion-курс по стилю",
@@ -282,6 +284,7 @@ const money = n => n.toLocaleString("ru-RU").replace(/ /g," ") + " ₸";
 const ALL = GROUPS.flatMap(g => g.items);
 const SUBS = new Set(); // темы, на которые человек уже нажал колокольчик
 let GUIDE_ACCESS = tg && tg.initData ? null : false;
+let LIVE_ACCESS = tg && tg.initData ? null : false;
 const OPEN_LEARN = new Set();
 
 function render(filter){
@@ -307,6 +310,16 @@ function render(filter){
             <span class="cd">${it.desc}</span>${it.stores?`<span class="stores">${it.stores}</span>`:""}${it.bonus?`<span class="bonus"><b>★ Бонус</b>${it.bonus}</span>`:""}
           </button>
           <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-guide-action>${guideLabel}</button>${!it.archived || GUIDE_ACCESS === true ? `<button type="button" class="go" data-guide-open aria-label="Открыть гайд">${ARROW}</button>` : ""}</span>
+        </article>`;
+      }
+      if(it.action==="live"){
+        const label = LIVE_ACCESS === null ? "Проверяем доступ…" : LIVE_ACCESS ? "Открыть доступ" : LIVE_PAYMENT_READY ? "Забрать (9 000 тг)" : "Скоро в продаже";
+        return `<article class="card feature" data-id="${it.id}">
+          <button type="button" class="guide-card-top" data-sheet="${it.id}">
+            <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
+            <span class="cd">${it.desc}</span>
+          </button>
+          <span class="foot"><span class="meta">${pills.join("")}</span><button type="button" class="grab-cta" data-live-action>${label}</button></span>
         </article>`;
       }
       if(it.outcomes){
@@ -343,6 +356,7 @@ $("#menu").addEventListener("toggle", e => {
   details.open ? OPEN_LEARN.add(id) : OPEN_LEARN.delete(id);
 }, true);
 $("#menu").addEventListener("click", e => {
+  if(e.target.closest("[data-live-action]")){ e.stopPropagation(); if(LIVE_ACCESS === null) return toast("Проверяем доступ"); if(LIVE_ACCESS) return openLive(); if(LIVE_PAYMENT_READY) return openLink(LIVE_PAY_BOT_URL); return toast("Оплата эфира скоро откроется"); }
   if(e.target.closest("[data-guide-action]")){ e.stopPropagation(); if(GUIDE_ACCESS === null){ toast("Проверяем доступ"); return; } if(GUIDE_ACCESS) location.href = GUIDE_URL; else if(e.target.closest(".card") && ALL.find(i => i.id===e.target.closest(".card").dataset.id)?.archived) toast("Этот гайд больше не продаётся"); else openLink(PAY_BOT_URL); return; }
   if(e.target.closest("[data-guide-open]")){ e.stopPropagation(); location.href = GUIDE_URL; return; }
   if(e.target.closest("[data-prebook]")){ e.stopPropagation(); openLink(PREBOOK_URL); return; }
@@ -383,10 +397,20 @@ function openLink(url){
   else window.open(url, "_blank");
 }
 
+async function openLive(){
+  if(!(tg && tg.initData)){ toast("Откройте приложение в Telegram"); return; }
+  try{
+    const j = await apiCall({action:"live_invite"});
+    if(j.ok && j.joined){ toast("Вы уже в группе эфира"); return; }
+    if(j.ok && /^https:\/\/t\.me\//.test(j.url || "")){ openLink(j.url); return; }
+    toast(j.error === "payment_required" ? "Доступ к эфиру ещё не открыт" : "Приглашение пока недоступно");
+  }catch(e){ toast("Не получилось открыть группу. Попробуйте ещё раз"); }
+}
+
 let curItem = null;
 function sheet(it){
   curItem = it;
-  $("#sEy").textContent = it.status==="open" ? "Доступ к гайду" : (it.eyebrow || "Скоро");
+  $("#sEy").textContent = it.action === "live" ? "Прямой эфир" : it.status==="open" ? "Доступ к гайду" : (it.eyebrow || "Скоро");
   $("#sTi").textContent = it.title;
   $("#sDe").textContent = it.desc + (it.bonus ? "\n\n★ Бонус: " + it.bonus : "");
   const pr = $("#sPr");
@@ -407,6 +431,12 @@ function sheet(it){
     else add("dark", "Забрать (15 000 тг)", "способы оплаты — в платёжном боте", () => openLink(PAY_BOT_URL));
     if(!it.archived) add("alt", "Открыть гайд", "если уже оплачен", () => { location.href = GUIDE_URL; });
     $("#sNote").textContent = it.archived ? "Купившие гайд могут открыть его в архиве до 60 дней после переноса. Точную дату закрытия сообщим отдельно." : "Цена и способы оплаты — в платёжном боте. После подтверждения оплаты вернитесь сюда за гайдом.";
+  } else if(it.action==="live") {
+    if(LIVE_ACCESS === true) add("dark", "Открыть доступ", "приглашение в группу эфира", openLive);
+    else if(LIVE_ACCESS === null) add("dark", "Проверяем доступ…", "", () => toast("Проверяем доступ"));
+    else if(LIVE_PAYMENT_READY) add("dark", "Забрать (9 000 тг)", "оплата в платёжном боте", () => openLink(LIVE_PAY_BOT_URL));
+    else add("alt", "Скоро в продаже", "отдельная оплата готовится", () => toast("Оплата эфира скоро откроется"));
+    $("#sNote").textContent = "Покупателям зимнего гайда эфир доступен без доплаты. После отдельной покупки доступ также появится здесь.";
   } else if(it.action==="prebook") {
     add("", "Попасть в предзапись", "сообщение уже подготовлено", () => openLink(PREBOOK_URL));
     $("#sNote").textContent = "Отправьте подготовленное сообщение, чтобы попасть в предзапись.";
@@ -436,7 +466,10 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
     const j = await r.json();
     if(j && Array.isArray(j.subs)) j.subs.forEach(t => SUBS.add(t));
     GUIDE_ACCESS = !!(j && j.ok && j.access);
+    LIVE_ACCESS = !!(j && j.ok && j.liveAccess);
+    LIVE_PAYMENT_READY = !!(j && j.ok && j.liveReady);
     const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "all");
+    if(new URLSearchParams(location.search).get("open") === "live") sheet(ALL.find(it => it.id === "live-styling"));
     if(j && j.admin){
       GROUPS.push({id:"admin", title:"Для админов", items:[
         {id:"clients", icon:"group", title:"Клиенты бота", desc:"Картотека: кто и когда открыл бота, выбор по датам, выгрузка для рассылок.",
@@ -445,7 +478,7 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
       const on = document.querySelector('.tab[aria-selected="true"]');
       render(on ? on.dataset.f : "all");
     }
-  }catch(e){ GUIDE_ACCESS = false; const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "all"); }
+  }catch(e){ GUIDE_ACCESS = false; LIVE_ACCESS = false; const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "all"); }
 })();
 
 if(tg){
