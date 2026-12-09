@@ -313,7 +313,7 @@ function render(filter){
         </article>`;
       }
       if(it.action==="live"){
-        const label = LIVE_ACCESS === null ? "Проверяем доступ…" : LIVE_ACCESS ? "Открыть доступ" : LIVE_PAYMENT_READY ? "Забрать (9 000 тг)" : "Скоро в продаже";
+        const label = !LIVE_PAYMENT_READY ? "Скоро откроется" : LIVE_ACCESS === null ? "Проверяем доступ…" : LIVE_ACCESS ? "Открыть доступ" : "Забрать (9 000 тг)";
         return `<article class="card feature" data-id="${it.id}">
           <button type="button" class="guide-card-top" data-sheet="${it.id}">
             <span class="head"><span class="thumb">${thumb}</span><span class="ct">${it.title}</span></span>
@@ -356,7 +356,7 @@ $("#menu").addEventListener("toggle", e => {
   details.open ? OPEN_LEARN.add(id) : OPEN_LEARN.delete(id);
 }, true);
 $("#menu").addEventListener("click", e => {
-  if(e.target.closest("[data-live-action]")){ e.stopPropagation(); if(LIVE_ACCESS === null) return toast("Проверяем доступ"); if(LIVE_ACCESS) return openLive(); if(LIVE_PAYMENT_READY) return openLink(LIVE_PAY_BOT_URL); return toast("Оплата эфира скоро откроется"); }
+  if(e.target.closest("[data-live-action]")){ e.stopPropagation(); if(!LIVE_PAYMENT_READY) return toast("Эфир скоро откроется"); if(LIVE_ACCESS === null) return toast("Проверяем доступ"); if(LIVE_ACCESS) return openLive(); return openLink(LIVE_PAY_BOT_URL); }
   if(e.target.closest("[data-guide-action]")){ e.stopPropagation(); if(GUIDE_ACCESS === null){ toast("Проверяем доступ"); return; } if(GUIDE_ACCESS) location.href = GUIDE_URL; else if(e.target.closest(".card") && ALL.find(i => i.id===e.target.closest(".card").dataset.id)?.archived) toast("Этот гайд больше не продаётся"); else openLink(PAY_BOT_URL); return; }
   if(e.target.closest("[data-guide-open]")){ e.stopPropagation(); location.href = GUIDE_URL; return; }
   if(e.target.closest("[data-prebook]")){ e.stopPropagation(); openLink(PREBOOK_URL); return; }
@@ -432,10 +432,10 @@ function sheet(it){
     if(!it.archived) add("alt", "Открыть гайд", "если уже оплачен", () => { location.href = GUIDE_URL; });
     $("#sNote").textContent = it.archived ? "Купившие гайд могут открыть его в архиве до 60 дней после переноса. Точную дату закрытия сообщим отдельно." : "Цена и способы оплаты — в платёжном боте. После подтверждения оплаты вернитесь сюда за гайдом.";
   } else if(it.action==="live") {
-    if(LIVE_ACCESS === true) add("dark", "Открыть доступ", "приглашение в группу эфира", openLive);
+    if(!LIVE_PAYMENT_READY) add("alt", "Скоро откроется", "готовим вход в канал", () => toast("Эфир скоро откроется"));
+    else if(LIVE_ACCESS === true) add("dark", "Открыть доступ", "приглашение в группу эфира", openLive);
     else if(LIVE_ACCESS === null) add("dark", "Проверяем доступ…", "", () => toast("Проверяем доступ"));
-    else if(LIVE_PAYMENT_READY) add("dark", "Забрать (9 000 тг)", "оплата в платёжном боте", () => openLink(LIVE_PAY_BOT_URL));
-    else add("alt", "Скоро в продаже", "отдельная оплата готовится", () => toast("Оплата эфира скоро откроется"));
+    else add("dark", "Забрать (9 000 тг)", "оплата в платёжном боте", () => openLink(LIVE_PAY_BOT_URL));
     $("#sNote").textContent = "Покупателям зимнего гайда эфир доступен без доплаты. После отдельной покупки доступ также появится здесь.";
   } else if(it.action==="prebook") {
     add("", "Попасть в предзапись", "сообщение уже подготовлено", () => openLink(PREBOOK_URL));
