@@ -52,6 +52,7 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 .note{margin:14px 4px 0;font:400 12px/1.45 var(--sans);color:var(--ink-3)}
 .reply{width:100%;min-height:84px;resize:vertical;padding:11px 12px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:500 14px/1.4 var(--sans)}
 .reply-to{margin:0 0 8px;font:600 13px var(--sans);color:var(--wine)}
+.chat-link{display:inline-block;margin:8px 8px 0 0;padding:7px 10px;border-radius:10px;background:var(--wine-soft);color:var(--wine);font:600 12px var(--sans);text-decoration:none}
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ async function load(){
     const cls = u.status === "можно писать" ? "ok" : (u.status.startsWith("заблок") ? "bad" : "");
     return `<div class="cl"><h4>${esc(u.name || "Без имени")}${u.username?`<small>@${esc(u.username)}</small>`:""}</h4>
       <p>Первый контакт: ${esc(u.created)}${u.started?`<br>Нажал «Старт»: ${esc(u.started)}`:""}<br>Последний визит: ${esc(u.seen)}${u.src?`<br>Источник: ${esc(u.src)}`:""}</p>
-      <span class="st ${cls}">${esc(u.status)}</span>${(u.purchases||[]).map(p => ` <span class="st ${p.status==="открыт"?"ok":"bad"}">${p.source==="manual"?"Выдано":"Покупка"} · ${esc(PRODUCTS[p.product] || p.product)} · ${esc(PAYSRC[p.source] || p.source)} · ${esc(p.at)}${p.status==="открыт"?"":" · "+esc(p.status)}</span>`).join("")}</div>`;
+      ${/^[A-Za-z0-9_]{5,32}$/.test(u.username || "") ? `<a class="chat-link" href="https://t.me/${u.username}" target="_blank" rel="noopener noreferrer">Открыть чат ↗</a>` : ""}<span class="st ${cls}">${esc(u.status)}</span>${(u.purchases||[]).map(p => ` <span class="st ${p.status==="открыт"?"ok":"bad"}">${p.source==="manual"?"Выдано":"Покупка"} · ${esc(PRODUCTS[p.product] || p.product)} · ${esc(PAYSRC[p.source] || p.source)} · ${esc(p.at)}${p.status==="открыт"?"":" · "+esc(p.status)}</span>`).join("")}</div>`;
   }).join("") : `<div class="empty">Никого за этот период.</div>`;
 }
 const PAYSRC = {apipay:"Kaspi", kaspi:"Kaspi", tribute:"Tribute", manual:"вручную"};
