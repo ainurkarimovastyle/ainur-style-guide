@@ -42,7 +42,7 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 .st.ok{background:var(--wine-soft);color:var(--wine)}
 .st.bad{background:#FBE9E7;color:#B3261E}
 .empty,.err{padding:28px 10px;text-align:center;color:var(--ink-3)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:12px;background:var(--fill);border-radius:14px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin-bottom:12px;background:var(--fill);border-radius:14px}
 .seg button{height:38px;border:0;border-radius:11px;background:none;color:var(--ink-2);font:600 14px var(--sans);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(14,14,16,.08)}
 .tp{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;margin-bottom:8px;border:0;border-radius:16px;background:var(--fill);color:var(--ink);font:600 14.5px/1.25 var(--sans);text-align:left;cursor:pointer}
@@ -58,7 +58,7 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 <body>
 <div class="wrap">
   <h1>Клиенты бота</h1>
-  <div class="seg" id="seg"><button class="on" data-m="all">Клиенты</button><button data-m="bell">Колокольчики</button><button data-m="support">Сообщения</button></div>
+  <div class="seg" id="seg"><button class="on" data-m="all">Клиенты</button><button data-m="bell">Колокольчики</button><button data-m="support">Сообщения</button><button data-m="mailing">Рассылка</button></div>
   <div class="stats">
     <div class="stat"><b id="sAll">–</b><span>всего в картотеке</span></div>
     <div class="stat"><b id="sSel">–</b><span>по выбранным датам</span></div>
@@ -99,6 +99,26 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
     <textarea class="reply" id="replyText" placeholder="Ответ покупателю" maxlength="4000"></textarea>
     <button class="btn" id="sendReply" disabled>Отправить ответ</button>
   </div>
+  <div class="panel" id="mailingPanel" hidden>
+    <label class="lab" for="mailAudience">Кому отправить</label>
+    <select id="mailAudience">
+      <option value="buyers">Купившие продукт</option>
+      <option value="waitlist">Нажавшие колокольчик</option>
+      <option value="all">Все, кому можно писать</option>
+    </select>
+    <div id="mailProductBox" style="margin-top:12px"><label class="lab" for="mailProduct">Продукт</label>
+      <select id="mailProduct"><option value="guide-winter-26">Shopping Guide · Зима 26/27</option><option value="live-styling-2026">Стилизация / Зима 27</option></select></div>
+    <div id="mailTopicBox" style="margin-top:12px" hidden><label class="lab" for="mailTopic">Тема колокольчика</label>
+      <select id="mailTopic"><option value="newyear">Shopping Guide «Новый год 2027»</option><option value="intensive">Интенсив-группа по стилю</option><option value="findstyle">Как найти свой стиль</option><option value="colortype">Цветотип и тип фигуры</option></select></div>
+    <label class="lab" for="mailText" style="margin-top:14px">Сообщение от основного бота</label>
+    <textarea class="reply" id="mailText" placeholder="Напишите текст рассылки" maxlength="3500"></textarea>
+    <label class="chk" id="liveButtonBox"><input type="checkbox" id="mailLiveButton"> Добавить кнопку «Вступить в канал эфира»</label>
+    <p class="note">Кнопка открывает личную проверку доступа. Приглашение в канал создаётся отдельно для каждого покупателя.</p>
+    <button class="btn alt" id="mailPreview">Посчитать получателей</button>
+    <p class="cap" id="mailCount">Выберите категорию и проверьте число получателей.</p>
+    <button class="btn" id="mailSend" disabled>Отправить рассылку</button>
+    <p class="cap" id="mailProgress"></p>
+  </div>
 
   <div class="cap" id="cap"></div>
   <div class="list" id="list"></div>
@@ -111,6 +131,7 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const state = {dir:"desc", mode:"all", topic:null, replyTo:null};
+let mailingId = localStorage.getItem("ainur-active-mailing") || null;
 
 async function api(body){
   const payload = PREVIEW ? {preview:PREVIEW, ...body} : {initData: tg ? tg.initData : "", ...body};
@@ -126,6 +147,7 @@ const plural = (n,a,b,c) => { const m=n%10, h=n%100; return m===1&&h!==11?a:(m>=
 async function load(){
   if (state.mode === "bell") return loadBell();
   if (state.mode === "support") return loadSupport();
+  if (state.mode === "mailing") { $("#list").innerHTML = ""; $("#cap").textContent = ""; return; }
   $("#list").innerHTML = ""; $("#cap").textContent = "Загружаю…";
   const r = await api({action:"clients", ...params()});
   if (r.status !== 200 || !r.data){
@@ -187,6 +209,67 @@ $("#sendReply").addEventListener("click", async () => {
   setTimeout(() => { b.textContent="Отправить ответ"; b.disabled=!state.replyTo; },2500);
 });
 
+const mailParams = () => ({
+  audience: $("#mailAudience").value,
+  product: $("#mailProduct").value,
+  topic: $("#mailTopic").value,
+  include_live_button: $("#mailLiveButton").checked,
+});
+function mailAudienceChanged(){
+  const audience = $("#mailAudience").value;
+  $("#mailProductBox").hidden = audience !== "buyers";
+  $("#mailTopicBox").hidden = audience !== "waitlist";
+  $("#liveButtonBox").hidden = audience !== "buyers";
+  if(audience !== "buyers") $("#mailLiveButton").checked = false;
+  $("#mailCount").textContent = "Посчитайте получателей после выбора категории.";
+  $("#mailSend").disabled = true;
+}
+["mailAudience","mailProduct","mailTopic"].forEach(id => $("#"+id).addEventListener("change", mailAudienceChanged));
+$("#mailPreview").addEventListener("click", async () => {
+  $("#mailCount").textContent = "Считаю…";
+  const r = await api({action:"mailing_preview", ...mailParams()});
+  const n = r.data?.total;
+  $("#mailCount").textContent = r.status === 200 && Number.isInteger(n)
+    ? `Получателей: ${n}. Бот сможет написать только тем, кто его не заблокировал.`
+    : "Не удалось посчитать получателей.";
+  $("#mailSend").disabled = !(r.status === 200 && n > 0);
+  $("#mailSend").dataset.count = String(n || 0);
+});
+async function runMailing(){
+  $("#mailSend").disabled = true;
+  for(;;){
+    const r = await api({action:"mailing_step", mailing_id:mailingId});
+    if(r.status !== 200 || !r.data?.ok){
+      $("#mailProgress").textContent = "Отправка остановилась. Откройте этот раздел снова, чтобы продолжить.";
+      $("#mailSend").textContent = "Продолжить рассылку"; $("#mailSend").disabled = false; return;
+    }
+    const c = r.data.counts;
+    $("#mailProgress").textContent = `Отправлено: ${c.sent} из ${r.data.total}. Не доставлено: ${c.failed}. ${c.sending ? "Есть сообщения с неизвестным результатом: " + c.sending + "." : ""}`;
+    if(!c.pending){
+      localStorage.removeItem("ainur-active-mailing"); mailingId = null;
+      $("#mailSend").textContent = "Отправить рассылку";
+      $("#mailCount").textContent = "Рассылка завершена. Для новой рассылки снова посчитайте получателей.";
+      return;
+    }
+  }
+}
+$("#mailSend").addEventListener("click", async () => {
+  if(mailingId) return runMailing();
+  const message = $("#mailText").value.trim();
+  if(!message){ $("#mailProgress").textContent = "Напишите текст сообщения."; return; }
+  const n = Number($("#mailSend").dataset.count || 0);
+  if(!n || !confirm(`Отправить сообщение ${n} получателям?`)) return;
+  $("#mailSend").disabled = true;
+  const r = await api({action:"mailing_create", ...mailParams(), message});
+  if(r.status !== 200 || !r.data?.ok){
+    $("#mailProgress").textContent = "Не удалось создать рассылку.";
+    $("#mailSend").disabled = false; return;
+  }
+  mailingId = r.data.mailing_id;
+  localStorage.setItem("ainur-active-mailing", mailingId);
+  runMailing();
+});
+
 async function loadBell(){
   $("#list").innerHTML = ""; $("#cap").textContent = "Загружаю…";
   const p = params();
@@ -219,9 +302,11 @@ $("#seg").addEventListener("click", e => {
   document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
   const bell = state.mode === "bell";
   const support = state.mode === "support";
-  $("#filters").hidden = support; $("#supportPanel").hidden = !support;
-  $(".stats").hidden = support;
+  const mailing = state.mode === "mailing";
+  $("#filters").hidden = support || mailing; $("#supportPanel").hidden = !support; $("#mailingPanel").hidden = !mailing;
+  $(".stats").hidden = support || mailing;
   $("#topics").hidden = !bell; $("#fieldBox").hidden = bell; $("#productBox").hidden = bell;
+  if(mailing && mailingId){ $("#mailSend").textContent = "Продолжить рассылку"; $("#mailSend").disabled = false; }
   load();
 });
 function setQuick(k){
