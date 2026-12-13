@@ -63,8 +63,8 @@ img{display:block;max-width:100%}
 .store-chip:active{transform:scale(.97)}
 .store-chip.on{background:var(--ink);color:#fff}
 .store-chip.on img{filter:invert(1)}
-.store-chip.holiday,.store-chip.holiday.on{background:#fff;color:#111;font-family:"Inter",sans-serif;font-weight:600;letter-spacing:.02em;border:1px solid #111}
-.store-chip.holiday.on{box-shadow:inset 0 0 0 1px #111}
+.store-chip.holiday,.store-chip.holiday.on{background:#fff;color:#111;font-family:"Inter",sans-serif;font-weight:600;letter-spacing:.02em;border:0;box-shadow:none}
+.store-chip.holiday.on{text-decoration:underline;text-underline-offset:4px}
 
 /* под-категории, активные фильтры */
 .subs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 12px}
@@ -554,7 +554,7 @@ function pickStore(s){
 function markSelection(){
   const holiday = $("#newYearChip"); if (holiday){ holiday.classList.toggle("on", S.newYear); holiday.setAttribute("aria-pressed", String(S.newYear)); }
   document.querySelectorAll(".cat-tile").forEach(t => t.classList.toggle("on", t.dataset.c === S.cat));
-  document.querySelectorAll(".store-chip").forEach(t => t.classList.toggle("on", S.stores.has(t.dataset.s)));
+  document.querySelectorAll(".store-chip[data-s]").forEach(t => t.classList.toggle("on", S.stores.has(t.dataset.s)));
 }
 // если начало списка товаров ниже экрана — плавно подтягиваем его, чтобы было видно, что выбор сработал
 function nudgeToResults(){
@@ -607,7 +607,15 @@ function list(){
   if (S.sort === "asc") out.sort((a,b) => (a.price??1e12)-(b.price??1e12));
   else if (S.sort === "desc") out.sort((a,b) => (b.price??0)-(a.price??0));
   else if (S.sort === "sale") out.sort((a,b) => (b.old_price?1:0)-(a.old_price?1:0) || a.sort-b.sort);
-  else { const rank = i => promoTags(i.promo_label).includes("NEW YEAR") ? 0 : promoTags(i.promo_label).includes("NEW") ? 1 : i.find ? 2 : 3; out.sort((a,b) => rank(a)-rank(b) || a.sort-b.sort); }
+  else {
+    const rank = i => promoTags(i.promo_label).includes("NEW YEAR") ? 0 : promoTags(i.promo_label).includes("NEW") ? 1 : i.find ? 2 : 3;
+    out.sort((a,b) => {
+      const ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      const sa = a.sort ?? a.id, sb = b.sort ?? b.id;
+      return ra <= 1 ? sb - sa : sa - sb;
+    });
+  }
   return out;
 }
 
