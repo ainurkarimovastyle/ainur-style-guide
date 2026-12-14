@@ -205,6 +205,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
    price:  число в тенге или null
    action: guide — гайд с оплатой, wait — лист ожидания, link — ссылка
    ─────────────────────────────────────────────── */
+const BUILD_VERSION = "20261214a";
 const GUIDE_URL = "../";
 const PAY_BOT_URL = "https://t.me/ainurkarimova_pay_bot?start=guide_winter_2627";
 const LIVE_PAY_BOT_URL = "https://t.me/ainurkarimova_pay_bot?start=live_styling_2026";
@@ -488,6 +489,25 @@ if(tg){
   try{ tg.setHeaderColor("#F2F2F6"); tg.setBackgroundColor("#F2F2F6"); }catch(e){}
 }
 render("guide");
+
+let versionCheckInProgress = false;
+async function checkMenuVersion(){
+  if(versionCheckInProgress || document.visibilityState === "hidden") return;
+  versionCheckInProgress = true;
+  try{
+    const response = await fetch("./version.json?check=" + Date.now(), { cache:"no-store" });
+    if(!response.ok) return;
+    const { version } = await response.json();
+    if(typeof version !== "string" || !/^[a-zA-Z0-9_-]{1,32}$/.test(version) || version === BUILD_VERSION) return;
+    const url = new URL(location.href);
+    url.searchParams.set("v", version);
+    location.replace(url.href);
+  }catch(e){} finally { versionCheckInProgress = false; }
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkMenuVersion(); });
+window.addEventListener("focus", checkMenuVersion);
+setInterval(checkMenuVersion, 30000);
+checkMenuVersion();
 </script>
 </body>
 </html>
