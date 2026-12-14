@@ -608,11 +608,12 @@ function list(){
   else if (S.sort === "desc") out.sort((a,b) => (b.price??0)-(a.price??0));
   else if (S.sort === "sale") out.sort((a,b) => (b.old_price?1:0)-(a.old_price?1:0) || a.sort-b.sort);
   else {
-    const rank = i => promoTags(i.promo_label).includes("NEW YEAR") ? 0 : promoTags(i.promo_label).includes("NEW") ? 1 : i.find ? 2 : 3;
+    const rank = i => promoTags(i.promo_label).includes("NEW") ? 0 : promoTags(i.promo_label).includes("NEW YEAR") ? 1 : i.find ? 2 : 3;
     out.sort((a,b) => {
+      const sa = a.sort ?? a.id, sb = b.sort ?? b.id;
+      if (S.newYear) return sb - sa;
       const ra = rank(a), rb = rank(b);
       if (ra !== rb) return ra - rb;
-      const sa = a.sort ?? a.id, sb = b.sort ?? b.id;
       return ra <= 1 ? sb - sa : sa - sb;
     });
   }
