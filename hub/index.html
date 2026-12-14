@@ -165,8 +165,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
   <!-- меню -->
   <h2 class="h2">Выбирай формат</h2>
   <nav class="tabs" role="tablist" id="tabs">
-    <button class="tab" role="tab" data-f="all" aria-selected="true">Всё</button>
-    <button class="tab" role="tab" data-f="guide" aria-selected="false">Гайды</button>
+    <button class="tab" role="tab" data-f="guide" aria-selected="true">Гайды</button>
+    <button class="tab" role="tab" data-f="master" aria-selected="false">Мастер-класс</button>
     <button class="tab" role="tab" data-f="learn" aria-selected="false">Обучение</button>
     <button class="tab" role="tab" data-f="free" aria-selected="false">Полезное</button>
     <button class="tab" role="tab" data-f="archive" aria-selected="false">Архив</button>
@@ -234,22 +234,12 @@ const GROUPS = [
      stores:"Zara · Massimo Dutti · Mango · Lime · 12 Storeez · Este",
      pills:[["wine","Хит"]],
      status:"open", archived:false, price:null, action:"guide"},
+  ]},
+  {id:"master", title:"Мастер-класс", items:[
     {id:"live-styling", icon:"star", image:"assets/live-styling-winter.jpg", title:"Стилизация / Зима 27",
      desc:"Прямой эфир со мной: раскрываю свои базовые приёмы стилизации образов + приёмы-тренды этого сезона. После эфира поймете как сделать образ интересным даже если у вас в гардеробе \"нечего надеть\".",
      pills:[["wine","Эфир"]],
      status:"open", price:null, action:"live"},
-  ]},
-  {id:"learn", title:"Обучение", items:[
-    {id:"intensive", icon:"group", image:"assets/fashion-course.jpg", title:"Fashion-курс по стилю",
-     desc:"4 недели лично со мной. Еженедельные встречи с разбором теории и живая практика. Работаю в мини-группе с каждой участницей: разбираю ваши внешние данные и помогаю создать уникальный имидж. Вы получите мою авторскую базу знаний по стилю и все личные фишки.",
-     outcomesTitle:"После курса:", outcomesEmoji:"🎓", outcomes:[
-       "✨ Вас начнут спрашивать: «Что в вас изменилось?» Вы будете выглядеть собранно и дорого, оставаясь собой.",
-       "🔑 Каждый день у вас готовый образ, собранный именно под вас.",
-       "💰 Вы перестанете тратить деньги на «не своё». Каждая покупка станет осознанной.",
-       "🧭 Система на всю жизнь. Вы всегда сможете вести свой гардероб и больше не вернётесь к хаосу.",
-       "📱 Онлайн-приложение с базой знаний + интерактивная карта вашего имиджа"
-     ],
-     pills:[], status:"soon", price:null, action:"prebook"},
     {id:"findstyle", icon:"book", image:"assets/my-style.jpg?v=95702e23", title:"Мой имидж",
      desc:"За 1 день* определите свой стиль, который точно отражает ваш внутренний мир и уникальность.",
      outcomesTitle:"После интенсива:", outcomesEmoji:"🎯", outcomes:[
@@ -266,6 +256,18 @@ const GROUPS = [
        "💰 Каждая покупка попадает в цель. Вы больше не будете выбрасывать деньги на вещи, которые потом не носите."
      ], durationNote:"*Удобный мини-интенсив с моими видео-уроками, который можно пройти за 1 день.",
      pills:[["","Скоро"]], status:"soon", price:null, action:"wait", topic:"colortype"},
+  ]},
+  {id:"learn", title:"Обучение", items:[
+    {id:"intensive", icon:"group", image:"assets/fashion-course.jpg", title:"Fashion-курс по стилю",
+     desc:"4 недели лично со мной. Еженедельные встречи с разбором теории и живая практика. Работаю в мини-группе с каждой участницей: разбираю ваши внешние данные и помогаю создать уникальный имидж. Вы получите мою авторскую базу знаний по стилю и все личные фишки.",
+     outcomesTitle:"После курса:", outcomesEmoji:"🎓", outcomes:[
+       "✨ Вас начнут спрашивать: «Что в вас изменилось?» Вы будете выглядеть собранно и дорого, оставаясь собой.",
+       "🔑 Каждый день у вас готовый образ, собранный именно под вас.",
+       "💰 Вы перестанете тратить деньги на «не своё». Каждая покупка станет осознанной.",
+       "🧭 Система на всю жизнь. Вы всегда сможете вести свой гардероб и больше не вернётесь к хаосу.",
+       "📱 Онлайн-приложение с базой знаний + интерактивная карта вашего имиджа"
+     ],
+     pills:[], status:"soon", price:null, action:"prebook"},
   ]},
   {id:"free", title:"Полезное", items:[
     {id:"winter-season-guide", icon:"snow", feature:true, title:"Зимний сезонный гайд 2027",
@@ -384,11 +386,11 @@ async function toggleBell(topic){
     else if(tg.requestWriteAccess) write = await new Promise(res => { try{ tg.requestWriteAccess(ok => res(!!ok)); }catch(e){ res(false); } });
   }
   on ? SUBS.add(topic) : SUBS.delete(topic);
-  const op = document.querySelector('.tab[aria-selected="true"]'); render(op ? op.dataset.f : "all");
+  const op = document.querySelector('.tab[aria-selected="true"]'); render(op ? op.dataset.f : "guide");
   if($("#layer").classList.contains("open") && curItem && curItem.topic===topic) sheet(curItem);
   toast(on ? "Записала. Напишу, когда откроется ❤️" : "Убрала из списка");
   try{ const j = await apiCall({action:"subscribe", topic, on, write}); if(!j.ok) throw 0; }
-  catch(e){ on ? SUBS.delete(topic) : SUBS.add(topic); const o2=document.querySelector('.tab[aria-selected="true"]'); render(o2 ? o2.dataset.f : "all"); toast("Не получилось, попробуйте ещё"); }
+  catch(e){ on ? SUBS.delete(topic) : SUBS.add(topic); const o2=document.querySelector('.tab[aria-selected="true"]'); render(o2 ? o2.dataset.f : "guide"); toast("Не получилось, попробуйте ещё"); }
 }
 
 function openLink(url){
@@ -468,7 +470,7 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
     GUIDE_ACCESS = !!(j && j.ok && j.access);
     LIVE_ACCESS = !!(j && j.ok && j.liveAccess);
     LIVE_PAYMENT_READY = !!(j && j.ok && j.liveReady);
-    const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "all");
+    const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "guide");
     if(new URLSearchParams(location.search).get("open") === "live") sheet(ALL.find(it => it.id === "live-styling"));
     if(j && j.admin){
       GROUPS.push({id:"admin", title:"Для админов", items:[
@@ -476,16 +478,16 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
          pills:[["soft","Админ"]], status:"open", action:"admin"}]});
       ALL.push(...GROUPS[GROUPS.length-1].items);
       const on = document.querySelector('.tab[aria-selected="true"]');
-      render(on ? on.dataset.f : "all");
+      render(on ? on.dataset.f : "guide");
     }
-  }catch(e){ GUIDE_ACCESS = false; LIVE_ACCESS = false; const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "all"); }
+  }catch(e){ GUIDE_ACCESS = false; LIVE_ACCESS = false; const on0 = document.querySelector('.tab[aria-selected="true"]'); render(on0 ? on0.dataset.f : "guide"); }
 })();
 
 if(tg){
   tg.ready(); tg.expand();
   try{ tg.setHeaderColor("#F2F2F6"); tg.setBackgroundColor("#F2F2F6"); }catch(e){}
 }
-render("all");
+render("guide");
 </script>
 </body>
 </html>
