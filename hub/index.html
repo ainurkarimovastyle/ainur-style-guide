@@ -478,6 +478,14 @@ const PREVIEW = new URLSearchParams(location.search).get("preview");
         {id:"clients", icon:"group", title:"Клиенты бота", desc:"Картотека: кто и когда открыл бота, выбор по датам, выгрузка для рассылок.",
          pills:[["soft","Админ"]], status:"open", action:"admin"}]});
       ALL.push(...GROUPS[GROUPS.length-1].items);
+      const adminTab = document.createElement("button");
+      adminTab.className = "tab";
+      adminTab.type = "button";
+      adminTab.setAttribute("role", "tab");
+      adminTab.dataset.f = "admin";
+      adminTab.setAttribute("aria-selected", "false");
+      adminTab.textContent = "Админка";
+      $("#tabs").appendChild(adminTab);
       const on = document.querySelector('.tab[aria-selected="true"]');
       render(on ? on.dataset.f : "guide");
     }
