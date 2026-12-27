@@ -52,6 +52,13 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
 .note{margin:14px 4px 0;font:400 12px/1.45 var(--sans);color:var(--ink-3)}
 .reply{width:100%;min-height:84px;resize:vertical;padding:11px 12px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:500 14px/1.4 var(--sans)}
 .reply-to{margin:0 0 8px;font:600 13px var(--sans);color:var(--wine)}
+.sales-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sales-head strong{font:700 17px var(--sans)}
+.sales-head button{border:0;background:var(--fill);border-radius:9px;padding:7px 9px;color:var(--ink-2);font:600 12px var(--sans);cursor:pointer}
+.sale-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--fill);font:500 13px var(--sans)}
+.sale-row small{display:block;margin-top:3px;color:var(--ink-3);font:400 11px var(--sans)}
+.sale-row b{flex:0 0 auto;white-space:nowrap}
+.sales-total{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font:700 16px var(--sans);color:var(--wine)}
 .chat-link{display:inline-block;margin:8px 8px 0 0;padding:7px 10px;border-radius:10px;background:var(--wine-soft);color:var(--wine);font:600 12px var(--sans);text-decoration:none}
 </style>
 </head>
@@ -63,6 +70,12 @@ select,input[type=date]{width:100%;height:42px;padding:0 12px;border:0;border-ra
     <div class="stat"><b id="sAll">–</b><span>всего в картотеке</span></div>
     <div class="stat"><b id="sSel">–</b><span>по выбранным датам</span></div>
     <div class="stat hl"><b id="sReach">–</b><span>им можно писать</span></div>
+  </div>
+  <div class="panel" id="salesPanel">
+    <div class="sales-head"><strong>Продажи продуктов</strong><button type="button" id="salesRefresh">Обновить</button></div>
+    <div id="salesRows" class="cap" style="margin-top:12px">Загружаю расчёт…</div>
+    <div class="sales-total"><span>Всего</span><span id="salesTotal">—</span></div>
+    <p class="note">Расчёт: число покупателей × текущая цена товара. Оплаты в евро здесь считаются по цене товара в тенге; это не сумма фактических поступлений.</p>
   </div>
 
   <div class="panel" id="filters">
@@ -143,6 +156,20 @@ const today = () => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Almaty"}).f
 const shift = n => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Almaty"}).format(new Date(Date.now() - n*86400000));
 const params = () => ({topic:state.topic, product:$("#product").value, field:$("#field").value, from:$("#from").value || null, to:$("#to").value || null, dir:state.dir, reach:$("#reach").checked});
 const plural = (n,a,b,c) => { const m=n%10, h=n%100; return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c); };
+const kzt = n => new Intl.NumberFormat("ru-RU").format(n) + " ₸";
+async function loadSales(){
+  $("#salesRows").textContent = "Загружаю расчёт…";
+  const r = await api({action:"sales_summary"});
+  if(r.status !== 200 || !r.data?.ok){
+    $("#salesRows").textContent = r.status===401 || r.status===403 ? "Этот раздел доступен только администраторам." : "Не получилось загрузить расчёт.";
+    $("#salesTotal").textContent = "—";
+    return;
+  }
+  $("#salesRows").classList.remove("cap");
+  $("#salesRows").innerHTML = r.data.products.map(p => `<div class="sale-row"><span>${esc(p.title)}<small>${p.buyers} × ${p.price_kzt === null ? "цена не указана" : kzt(p.price_kzt)}</small></span><b>${p.total_kzt === null ? "—" : kzt(p.total_kzt)}</b></div>`).join("") || "Продаж пока нет.";
+  $("#salesTotal").textContent = kzt(r.data.total_kzt);
+}
+$("#salesRefresh").addEventListener("click", loadSales);
 
 async function load(){
   if (state.mode === "bell") return loadBell();
@@ -305,6 +332,7 @@ $("#seg").addEventListener("click", e => {
   const mailing = state.mode === "mailing";
   $("#filters").hidden = support || mailing; $("#supportPanel").hidden = !support; $("#mailingPanel").hidden = !mailing;
   $(".stats").hidden = support || mailing;
+  $("#salesPanel").hidden = state.mode !== "all";
   $("#topics").hidden = !bell; $("#fieldBox").hidden = bell; $("#productBox").hidden = bell;
   if(mailing && mailingId){ $("#mailSend").textContent = "Продолжить рассылку"; $("#mailSend").disabled = false; }
   load();
@@ -351,6 +379,7 @@ if (tg){
   if (tg.BackButton){ tg.BackButton.show(); tg.BackButton.onClick(() => { location.href = "../hub/"; }); }
 }
 load();
+loadSales();
 </script>
 </body>
 </html>
