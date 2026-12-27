@@ -171,7 +171,7 @@ async function loadSales(){
     return;
   }
   $("#salesRows").classList.remove("cap");
-  $("#salesRows").innerHTML = r.data.products.map(p => `<div class="sale-row"><span>${esc(p.title)}<small>${p.buyers} × ${p.price_kzt === null ? "цена не указана" : kzt(p.price_kzt)}</small></span><b>${p.total_kzt === null ? "—" : kzt(p.total_kzt)}</b></div>`).join("") || "Продаж пока нет.";
+  $("#salesRows").innerHTML = (r.data.products.map(p => `<div class="sale-row"><span>${esc(p.title)}<small>${p.buyers} × ${p.price_kzt === null ? "цена не указана" : kzt(p.price_kzt)}</small></span><b>${p.total_kzt === null ? "—" : kzt(p.total_kzt)}</b></div>`).join("") || "Продаж пока нет.") + `<small>Пробные покупки исключены: ${Number(r.data.excluded_count) || 0}</small>`;
   $("#salesTotal").textContent = kzt(r.data.total_kzt);
 }
 $("#salesRefresh").addEventListener("click", loadSales);
