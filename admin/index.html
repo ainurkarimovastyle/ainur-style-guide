@@ -157,6 +157,11 @@ const shift = n => new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Almaty"}).fo
 const params = () => ({topic:state.topic, product:$("#product").value, field:$("#field").value, from:$("#from").value || null, to:$("#to").value || null, dir:state.dir, reach:$("#reach").checked});
 const plural = (n,a,b,c) => { const m=n%10, h=n%100; return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c); };
 const kzt = n => new Intl.NumberFormat("ru-RU").format(n) + " ₸";
+const purchaseMoney = p => {
+  if(!p || !Number.isFinite(p.amount)) return "";
+  const unit = {KZT:"₸",EUR:"€",RUB:"₽"}[p.currency] || p.currency;
+  return new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(p.amount) + " " + unit;
+};
 async function loadSales(){
   $("#salesRows").textContent = "Загружаю расчёт…";
   const r = await api({action:"sales_summary"});
@@ -192,7 +197,7 @@ async function load(){
     const cls = u.status === "можно писать" ? "ok" : (u.status.startsWith("заблок") ? "bad" : "");
     return `<div class="cl"><h4>${esc(u.name || "Без имени")}${u.username?`<small>@${esc(u.username)}</small>`:""}</h4>
       <p>Первый контакт: ${esc(u.created)}${u.started?`<br>Нажал «Старт»: ${esc(u.started)}`:""}<br>Последний визит: ${esc(u.seen)}${u.src?`<br>Источник: ${esc(u.src)}`:""}</p>
-      ${/^[A-Za-z0-9_]{5,32}$/.test(u.username || "") ? `<a class="chat-link" href="https://t.me/${u.username}" target="_blank" rel="noopener noreferrer">Открыть чат ↗</a>` : ""}<span class="st ${cls}">${esc(u.status)}</span>${(u.purchases||[]).map(p => ` <span class="st ${p.status==="открыт"?"ok":"bad"}">${p.source==="manual"?"Выдано":"Покупка"} · ${esc(PRODUCTS[p.product] || p.product)} · ${esc(PAYSRC[p.source] || p.source)} · ${esc(p.at)}${p.status==="открыт"?"":" · "+esc(p.status)}</span>`).join("")}</div>`;
+      ${/^[A-Za-z0-9_]{5,32}$/.test(u.username || "") ? `<a class="chat-link" href="https://t.me/${u.username}" target="_blank" rel="noopener noreferrer">Открыть чат ↗</a>` : ""}<span class="st ${cls}">${esc(u.status)}</span>${(u.purchases||[]).map(p => ` <span class="st ${p.status==="открыт"?"ok":"bad"}">${p.source==="manual"?"Выдано":"Покупка"} · ${esc(PRODUCTS[p.product] || p.product)} · ${esc(PAYSRC[p.source] || p.source)}${p.payment ? " · Оплачено " + esc(purchaseMoney(p.payment)) : p.source==="manual" ? "" : " · сумма не записана"} · ${esc(p.at)}${p.status==="открыт"?"":" · "+esc(p.status)}</span>`).join("")}</div>`;
   }).join("") : `<div class="empty">Никого за этот период.</div>`;
 }
 const PAYSRC = {apipay:"Kaspi", kaspi:"Kaspi", tribute:"Tribute", manual:"вручную"};
