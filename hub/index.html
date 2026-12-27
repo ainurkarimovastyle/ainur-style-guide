@@ -166,7 +166,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
     <li><span>Места на личную работу <span class="sold">SOLD OUT</span></span></li>
   </ul>
   <!-- меню -->
-  <div class="menu-heading"><h2 class="h2">Выбирай формат</h2><a class="admin-shortcut" id="adminShortcut" href="../admin/?v=20261214b" hidden>Админка</a></div>
+  <div class="menu-heading"><h2 class="h2">Выбирай формат</h2><a class="admin-shortcut" id="adminShortcut" href="../admin/?v=20261214c" hidden>Админка</a></div>
   <nav class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-f="guide" aria-selected="true">Гайды</button>
     <button class="tab" role="tab" data-f="master" aria-selected="false">Мастер-класс</button>
@@ -371,7 +371,7 @@ $("#menu").addEventListener("click", e => {
   const it = ALL.find(i => i.id===c.dataset.id);
   tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred("light");
   if(it.action==="link") return openLink(it.url);
-  if(it.action==="admin") { location.href = "../admin/?v=20261214b" + (PREVIEW ? "&preview=" + encodeURIComponent(PREVIEW) : ""); return; }
+  if(it.action==="admin") { location.href = "../admin/?v=20261214c" + (PREVIEW ? "&preview=" + encodeURIComponent(PREVIEW) : ""); return; }
   sheet(it);
 });
 
